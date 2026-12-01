@@ -2000,6 +2000,14 @@ img {
   overflow-wrap: anywhere;
   flex: 1 1 140px;
 }
+/* бейджи ТОП / НОВИНКА / ПРЕДЗАКАЗ: в списке — перед названием,
+   в плитке — поверх обложки в правом верхнем углу карточки */
+.row-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
 /* ── бейджи платформ в прайсе — как в карточках скидок и подборок ── */
 .row-platforms {
   gap: 4px;
@@ -3435,6 +3443,15 @@ a.menu-link { text-decoration: none; }
     padding-right: 32px;
   }
   .view-grid .hot-badge { font-size: 8px; padding: 1px 5px; letter-spacing: 0.08em; }
+  /* бейджи — поверх обложки, справа сверху */
+  .view-grid .row-badges {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    z-index: 2;
+    justify-content: flex-end;
+    max-width: calc(100% - 24px);
+  }
   .view-grid .row .cart-row-btn,
   .view-grid .row .order-mini {
     position: absolute;
@@ -3513,6 +3530,15 @@ a.menu-link { text-decoration: none; }
     overflow: hidden;
   }
   .view-grid .hot-badge { font-size: 8.5px; padding: 1px 5px; letter-spacing: 0.08em; }
+  /* бейджи — поверх обложки, справа сверху */
+  .view-grid .row-badges {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    z-index: 2;
+    justify-content: flex-end;
+    max-width: calc(100% - 32px);
+  }
   .view-grid .row-platforms { flex: 1 1 100%; gap: 3px; }
   .view-grid .row-platforms .store-platform { font-size: 9px; padding: 2px 6px; }
 

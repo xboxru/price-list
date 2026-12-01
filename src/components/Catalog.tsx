@@ -280,7 +280,7 @@ export default function Catalog({ games, loading, cartIds, addToCart, removeFrom
                     )}
                     <span className="row-name">
                       {(g.hot || g.isNew || g.isPreorder) && (
-                        <span style={{ display: "flex", gap: "4px", flexWrap: "wrap" }}>
+                        <span className="row-badges">
                           {g.isPreorder && (
                             <span className="hot-badge preorder-badge">
                               ПРЕДЗАКАЗ
