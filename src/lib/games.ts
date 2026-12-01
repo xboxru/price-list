@@ -5,19 +5,23 @@
 export const SHEET_ID = "1MzBvxOzI6Yn3sRkAdJZeG-mdSeoQwPRYKv9thY9_U-0";
 export const API_KEY = "AIzaSyAz6NMjP-Sgq2P9FgGOc8T1prYM57b-An0";
 /**
- * Лист «ru price»: A — название игры, B — цена, C — необязательно: ссылка на обложку (2:3).
- * Ссылка должна быть прямой (заканчиваться на .jpg/.png/.webp или быть адресом картинки),
+ * Лист «ru price»: A — название игры, B — цена, C — необязательно: ссылка на обложку (2:3),
+ * D — необязательно: платформы через запятую (например «Xbox One, PC»).
+ * Ссылка на обложку должна быть прямой (заканчиваться на .jpg/.png/.webp или быть адресом картинки),
  * тогда в прайс-листе слева от названия покажется миниатюра.
+ * Платформы из колонки D имеют приоритет: если ячейка пустая — определяются из названия игры.
  */
-export const SHEET_URL = `https://sheets.googleapis.com/v4/spreadsheets/${SHEET_ID}/values/ru%20price!A:C?key=${API_KEY}`;
+export const SHEET_URL = `https://sheets.googleapis.com/v4/spreadsheets/${SHEET_ID}/values/ru%20price!A:D?key=${API_KEY}`;
 
 export const TG_CHANNEL = "https://t.me/spelonline";
 export const TG_PM = "https://t.me/realfurys";
 
 export interface Game {
   id: number;
-  name: string;        // cleaned display name
+  name: string;        // cleaned display name (с платформенным хвостом)
+  title: string;       // название без платформы — для показа
   search: string;      // normalized lowercase for search (ё -> е)
+  platforms: string[]; // платформы: из колонки D листа, иначе определены из названия
   price: string;       // original price string, e.g. "1690 ₽"
   priceValue: number;  // numeric price
   hot: boolean;        // had a flame marker in the sheet
@@ -110,10 +114,15 @@ export function parseSheet(values: string[][] | undefined): Game[] {
     const { name, hot, isNew, isPreorder } = cleanName(String(row[0]));
     const price = String(row[1]).trim();
     const coverRaw = String(row[2] ?? "").trim();
+    const title = displayTitle(name);
+    const sheetPlatforms = parsePlatforms(String(row[3] ?? ""));
+    const platforms = sheetPlatforms.length ? sheetPlatforms : detectPlatforms(name);
     games.push({
       id: i,
       name,
-      search: normalize(name),
+      title,
+      search: normalize(`${title} ${platforms.join(" ")}`),
+      platforms,
       price,
       priceValue: parsePrice(price),
       hot,
@@ -123,6 +132,57 @@ export function parseSheet(values: string[][] | undefined): Game[] {
     });
   }
   return games;
+}
+
+/**
+ * Единая подпись платформы для бейджа.
+ * «xbox one» / «one» -> Xbox One, «series x|s» / «xs» -> Xbox Series X|S,
+ * «xbox» -> Xbox, «pc» / «windows» -> PC. Незнакомое значение отдаём как есть.
+ */
+export function platformLabel(raw: string): string {
+  const n = raw.toLowerCase().replace(/\s+/g, " ").trim();
+  if (!n) return "";
+  if (/^(xbox\s*)?one$/.test(n) || n === "xone" || n === "xbox1") return "Xbox One";
+  if (/series|^xs$|^x\|s$|^xbox s\|x$/.test(n)) return "Xbox Series X|S";
+  if (/^xbox/.test(n)) return "Xbox";
+  if (/^pc$|^windows$|^win$/.test(n)) return "PC";
+  return raw.trim();
+}
+
+/** Платформы из ячейки: через запятую, точку с запятой, слэш или «+» */
+export function parsePlatforms(raw: string): string[] {
+  const out: string[] = [];
+  for (const part of String(raw ?? "").split(/[,;/+]+/)) {
+    const label = platformLabel(part);
+    if (label && !out.includes(label)) out.push(label);
+  }
+  return out;
+}
+
+/** Платформы, определённые по названию игры (если колонка D не заполнена) */
+export function detectPlatforms(name: string): string[] {
+  const n = name.toLowerCase();
+  const list: string[] = [];
+  if (/xbox/.test(n)) {
+    const one = /xbox\s*one|one\s*\|\s*xs/.test(n);
+    const series = /series|x\s*\|\s*s|\|\s*xs/.test(n);
+    if (one) list.push("Xbox One");
+    if (series) list.push("Xbox Series X|S");
+    if (!one && !series) list.push("Xbox");
+  }
+  if (/\+\s*pc|\bpc\b/.test(n)) list.push("PC");
+  return list.length ? list : ["Xbox"];
+}
+
+/** Название без платформенного хвоста — то, что видно на сайте рядом с бейджами */
+export function displayTitle(name: string): string {
+  return (
+    name
+      .replace(/\s*[|\-–—]?\s*xbox\b.*$/i, "")
+      .replace(/[-–—]?\s*цифровая версия/gi, "")
+      .replace(/[-–—|\s]+$/g, "")
+      .trim() || name
+  );
 }
 
 export async function fetchGames(signal?: AbortSignal): Promise<Game[]> {

@@ -300,8 +300,17 @@ export default function Catalog({ games, loading, cartIds, addToCart, removeFrom
                         </span>
                       )}
                       <span className="row-name-text">
-                        <Highlighted name={g.name} query={searching ? query.trim() : ""} />
+                        <Highlighted name={g.title} query={searching ? query.trim() : ""} />
                       </span>
+                      {g.platforms.length > 0 && (
+                        <span className="store-platforms row-platforms">
+                          {g.platforms.map((platform) => (
+                            <span className="store-platform" key={platform}>
+                              {platform}
+                            </span>
+                          ))}
+                        </span>
+                      )}
                     </span>
                     <span className="row-price">{g.price}</span>
                     {inCart ? (

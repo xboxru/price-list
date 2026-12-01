@@ -2000,6 +2000,20 @@ img {
   overflow-wrap: anywhere;
   flex: 1 1 140px;
 }
+/* ── бейджи платформ в прайсе — как в карточках скидок и подборок ── */
+.row-platforms {
+  gap: 4px;
+  flex: 0 0 auto;
+}
+.row-platforms .store-platform {
+  padding: 2px 7px;
+  font-size: 10px;
+  letter-spacing: 0.02em;
+  color: rgba(233, 236, 246, 0.82);
+  background: rgba(255, 255, 255, 0.05);
+  border-color: var(--line);
+}
+
 .row-name mark {
   background: rgba(0, 255, 157, 0.22);
   color: var(--accent);
@@ -3499,6 +3513,8 @@ a.menu-link { text-decoration: none; }
     overflow: hidden;
   }
   .view-grid .hot-badge { font-size: 8.5px; padding: 1px 5px; letter-spacing: 0.08em; }
+  .view-grid .row-platforms { flex: 1 1 100%; gap: 3px; }
+  .view-grid .row-platforms .store-platform { font-size: 9px; padding: 2px 6px; }
 
   .view-grid .row-price {
     font-size: 15px;

@@ -1,5 +1,7 @@
 import type { Game } from "./games.ts";
 import { seededRandom } from "./games.ts";
+
+export { detectPlatforms, displayTitle } from "./games.ts";
 import { normalizeTitle } from "./coverLookup.ts";
 
 export interface CollectionCard {
@@ -38,30 +40,6 @@ export function dayKey(date = new Date()): number {
   return date.getFullYear() * 10000 + (date.getMonth() + 1) * 100 + date.getDate();
 }
 
-export function detectPlatforms(name: string): string[] {
-  const n = name.toLowerCase();
-  const list: string[] = [];
-  if (/xbox/.test(n)) {
-    const one = /xbox\s*one|one\s*\|\s*xs/.test(n);
-    const series = /series|x\s*\|\s*s|\|\s*xs/.test(n);
-    if (one) list.push("Xbox One");
-    if (series) list.push("Xbox Series X|S");
-    if (!one && !series) list.push("Xbox");
-  }
-  if (/\+\s*pc|\bpc\b/.test(n)) list.push("PC");
-  return list.length ? list : ["Xbox"];
-}
-
-export function displayTitle(name: string): string {
-  return (
-    name
-      .replace(/\s*[|\-–—]?\s*xbox\b.*$/i, "")
-      .replace(/[-–—]?\s*цифровая версия/gi, "")
-      .replace(/[-–—|\s]+$/g, "")
-      .trim() || name
-  );
-}
-
 /**
  * Каждый день выбирает COLLECTION_COUNT игр из самых дешёвых позиций прайса.
  * Набор меняется раз в сутки и одинаков для всех посетителей в этот день.
@@ -98,9 +76,9 @@ export function resolveCollection(games: Game[], date = new Date()): CollectionC
 export function toCard(g: Game, badge: string, collection: string): CollectionCard {
   return {
     id: String(g.id),
-    title: displayTitle(g.name),
+    title: g.title,
     price: g.price,
-    platforms: detectPlatforms(g.name),
+    platforms: g.platforms,
     badge,
     collection,
     // обложка из колонки C листа «ru price»; если её нет — подберётся автоматически

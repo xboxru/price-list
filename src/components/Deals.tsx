@@ -5,7 +5,6 @@ import { useCountdown } from "../hooks/useCountdown";
 import { CoverView } from "./CoverImage";
 import { useGameCover } from "../hooks/useGameCover";
 import { Deal, formatPrice, isoWeek } from "../lib/games";
-import { detectPlatforms, displayTitle } from "../lib/collections";
 
 interface DealsProps {
   deals: Deal[];
@@ -56,10 +55,11 @@ function DealVibe({ title, fallback }: { title: string; fallback: string }) {
 }
 
 /** Платформы бейджами, как в подборках */
-function Platforms({ name, className = "" }: { name: string; className?: string }) {
+function Platforms({ platforms, className = "" }: { platforms: string[]; className?: string }) {
+  if (!platforms.length) return null;
   return (
     <div className={`store-platforms ${className}`}>
-      {detectPlatforms(name).map((platform) => (
+      {platforms.map((platform) => (
         <span className="store-platform" key={platform}>
           {platform}
         </span>
@@ -138,8 +138,8 @@ export default function Deals({ deals, cartIds, addToCart, removeFromCart, openC
               <Sparkles size={15} />
               −{Math.round(spotlight.discount * 100)}% СДЕЛКА НЕДЕЛИ
             </span>
-            <h3>{displayTitle(spotlight.game.name)}</h3>
-            <Platforms name={spotlight.game.name} className="deal-platforms" />
+            <h3>{spotlight.game.title}</h3>
+            <Platforms platforms={spotlight.game.platforms} className="deal-platforms" />
             <div className="deal-vibe">
               <Sparkles size={14} />
               <DealVibe title={spotlight.game.name} fallback={spotlight.vibe} />
@@ -245,8 +245,8 @@ function DealCard({
         <ZoomCover title={deal.game.name} cover={deal.cover} onZoom={onZoom} />
       </div>
       <div className="deal-info">
-        <h4>{displayTitle(deal.game.name)}</h4>
-        <Platforms name={deal.game.name} />
+        <h4>{deal.game.title}</h4>
+        <Platforms platforms={deal.game.platforms} />
         <div className="vibe">
           <DealVibe title={deal.game.name} fallback={deal.vibe} />
         </div>
