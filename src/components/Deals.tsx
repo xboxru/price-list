@@ -60,7 +60,10 @@ function Platforms({ platforms, className = "" }: { platforms: string[]; classNa
   return (
     <div className={`store-platforms ${className}`}>
       {platforms.map((platform) => (
-        <span className="store-platform" key={platform}>
+        <span
+          className={`store-platform ${platform === "PC" ? "platform-pc" : "platform-console"}`}
+          key={platform}
+        >
           {platform}
         </span>
       ))}

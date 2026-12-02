@@ -106,6 +106,8 @@ export default function Catalog({ games, loading, cartIds, addToCart, removeFrom
   const [sort, setSort] = useState<SortMode>("none");
   const [visible, setVisible] = useState(CHUNK);
   const [zoomed, setZoomed] = useState<{ src: string; name: string } | null>(null);
+  // названия, развёрнутые в плитке (когда текст обрезан двумя строками)
+  const [expandedNames, setExpandedNames] = useState<Set<number>>(new Set());
 
   useEffect(() => {
     if (!zoomed) return;
@@ -144,6 +146,20 @@ export default function Catalog({ games, loading, cartIds, addToCart, removeFrom
   }, [filtered, visible]);
 
   // повторное нажатие по позиции снимает её из корзины
+  const toggleName = (id: number, e: React.MouseEvent<HTMLSpanElement>) => {
+    const el = e.currentTarget;
+    const isOpen = expandedNames.has(id);
+    // необрезанное название ведёт себя как обычная карточка (клик добавляет в корзину)
+    if (!isOpen && el.scrollHeight <= el.clientHeight + 1) return;
+    e.stopPropagation();
+    setExpandedNames((prev) => {
+      const next = new Set(prev);
+      if (isOpen) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
   const handleToggleCart = (g: Game, e: React.MouseEvent) => {
     e.stopPropagation();
     const id = `game-${g.id}`;
@@ -299,13 +315,19 @@ export default function Catalog({ games, loading, cartIds, addToCart, removeFrom
                           )}
                         </span>
                       )}
-                      <span className="row-name-text">
+                      <span
+                        className={`row-name-text ${expandedNames.has(g.id) ? "expanded" : ""}`}
+                        onClick={(e) => toggleName(g.id, e)}
+                      >
                         <Highlighted name={g.title} query={searching ? query.trim() : ""} />
                       </span>
                       {g.platforms.length > 0 && (
                         <span className="store-platforms row-platforms">
                           {g.platforms.map((platform) => (
-                            <span className="store-platform" key={platform}>
+                            <span
+                              className={`store-platform ${platform === "PC" ? "platform-pc" : "platform-console"}`}
+                              key={platform}
+                            >
                               {platform}
                             </span>
                           ))}
