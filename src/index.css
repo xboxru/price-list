@@ -1959,7 +1959,7 @@ img {
 
 .list-head {
   display: grid;
-  grid-template-columns: 52px 32px 1fr 130px 44px;
+  grid-template-columns: 52px 32px minmax(0, 1fr) 168px 130px 44px;
   gap: 12px;
   padding: 10px 14px;
   font-family: var(--font-mono);
@@ -1975,7 +1975,7 @@ img {
 
 .row {
   display: grid;
-  grid-template-columns: 52px 32px 1fr 130px 44px;
+  grid-template-columns: 52px 32px minmax(0, 1fr) 168px 130px 44px;
   gap: 12px;
   align-items: center;
   padding: 11px 14px;
@@ -2035,7 +2035,11 @@ img {
 .row-platforms {
   gap: 4px;
   flex: 0 0 auto;
+  align-items: center;
+  align-content: center;
 }
+/* заголовок колонки с платформами в шапке списка */
+.list-head .h-platforms { color: var(--muted); }
 .row-platforms .store-platform {
   padding: 2px 7px;
   font-size: 10px;
@@ -2725,7 +2729,7 @@ button.row-cover:hover { transform: scale(1.12); border-color: var(--accent); }
 
 @media (max-width: 720px) {
   .row, .list-head {
-    grid-template-columns: 32px 1fr 110px 40px;
+    grid-template-columns: 32px minmax(0, 1fr) 92px 40px;
     gap: 10px;
     padding-left: 12px;
     padding-right: 10px;
@@ -2734,6 +2738,15 @@ button.row-cover:hover { transform: scale(1.12); border-color: var(--accent); }
   /* в строке номера скрыты, поэтому в шапке тоже убираем «#» —
      иначе все заголовки съезжают на колонку влево */
   .list-head > span:first-child { display: none; }
+  /* на телефоне платформы уходят под название отдельной строкой,
+     поэтому заголовок колонки скрыт */
+  .list-head .h-platforms { display: none; }
+  .row .row-name { grid-row: 1; grid-column: 2; }
+  .row .row-platforms { grid-row: 2; grid-column: 2 / 4; }
+  .row .row-cover { grid-row: 1 / span 2; }
+  .row .row-price { grid-row: 1; grid-column: 3; }
+  .row .cart-row-btn,
+  .row .order-mini { grid-row: 1; grid-column: 4; justify-self: end; }
   .row .copy-ico { opacity: 1; transform: none; }
   .sort-btn .lbl { display: none; }
   .count-chip { display: none; }

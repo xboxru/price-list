@@ -235,6 +235,7 @@ export default function Catalog({ games, loading, cartIds, addToCart, removeFrom
         <span>#</span>
         <span />
         <span className="h-name">Название игры</span>
+        <span className="h-platforms">Платформы</span>
         <span className="r">Цена</span>
         <span />
       </div>
@@ -321,20 +322,20 @@ export default function Catalog({ games, loading, cartIds, addToCart, removeFrom
                       >
                         <Highlighted name={g.title} query={searching ? query.trim() : ""} />
                       </span>
-                      {g.platforms.length > 0 && (
-                        <span className="store-platforms row-platforms">
-                          {g.platforms.map((platform) => (
-                            <span
-                              className={`store-platform ${platform === "PC" ? "platform-pc" : "platform-console"}`}
-                              key={platform}
-                            >
-                              <span className="pl-full">{platform}</span>
-                              <span className="pl-short">{platformShortLabel(platform)}</span>
-                            </span>
-                          ))}
-                        </span>
-                      )}
                     </span>
+                    {g.platforms.length > 0 && (
+                      <span className="store-platforms row-platforms">
+                        {g.platforms.map((platform) => (
+                          <span
+                            className={`store-platform ${platform === "PC" ? "platform-pc" : "platform-console"}`}
+                            key={platform}
+                          >
+                            <span className="pl-full">{platform}</span>
+                            <span className="pl-short">{platformShortLabel(platform)}</span>
+                          </span>
+                        ))}
+                      </span>
+                    )}
                     <span className="row-price">{g.price}</span>
                     {inCart ? (
                       <button
