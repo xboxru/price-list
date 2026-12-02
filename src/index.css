@@ -2055,6 +2055,25 @@ img {
   border: 1px solid rgba(245, 158, 11, 0.3);
 }
 
+/* в плитке бейджи лежат прямо на обложке — делаем их непрозрачными и контрастными
+   (в списке остаются прежними, на тёмном фоне карточки) */
+.view-grid .row-badges .hot-badge {
+  color: #fff;
+  background: var(--danger);
+  border-color: rgba(0, 0, 0, 0.3);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+}
+.view-grid .row-badges .hot-badge.new-badge {
+  color: #fff;
+  background: #0077ff;
+  border-color: rgba(0, 0, 0, 0.3);
+}
+.view-grid .row-badges .hot-badge.preorder-badge {
+  color: #1b1204;
+  background: #f59e0b;
+  border-color: rgba(0, 0, 0, 0.3);
+}
+
 .row-price {
   font-family: var(--font-mono);
   font-size: 14.5px;
@@ -3393,7 +3412,7 @@ a.menu-link { text-decoration: none; }
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    justify-content: space-between;
+    justify-content: flex-start;
     gap: 8px;
     min-height: 98px;
     padding: 8px 8px 10px;
@@ -3436,13 +3455,28 @@ a.menu-link { text-decoration: none; }
     -webkit-line-clamp: 3;
     -webkit-box-orient: vertical;
     overflow: hidden;
+    /* три строки под название всегда — названия и бейджи платформ
+       в соседних карточках начинаются на одном уровне */
+    min-height: calc(3 * 1.32em);
   }
   .view-grid .row-price {
     font-size: 13.5px;
     text-align: left;
     padding-right: 32px;
+    margin-top: auto;
   }
   .view-grid .hot-badge { font-size: 8px; padding: 1px 5px; letter-spacing: 0.08em; }
+  /* бейджи платформ: своя строка во всю ширину карточки, переносятся, а не вылезают */
+  .view-grid .row-platforms {
+    flex: 1 1 100%;
+    min-width: 0;
+    gap: 3px;
+  }
+  .view-grid .row-platforms .store-platform {
+    font-size: 9px;
+    padding: 2px 6px;
+    max-width: 100%;
+  }
   /* бейджи — поверх обложки, справа сверху */
   .view-grid .row-badges {
     position: absolute;
@@ -3488,7 +3522,7 @@ a.menu-link { text-decoration: none; }
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    justify-content: space-between;
+    justify-content: flex-start;
     gap: 9px;
     padding: 10px 10px 12px;
     border-radius: 16px;
@@ -3528,6 +3562,9 @@ a.menu-link { text-decoration: none; }
     -webkit-line-clamp: 3;
     -webkit-box-orient: vertical;
     overflow: hidden;
+    /* три строки под название всегда — названия и бейджи платформ
+       в соседних карточках начинаются на одном уровне */
+    min-height: calc(3 * 1.35em);
   }
   .view-grid .hot-badge { font-size: 8.5px; padding: 1px 5px; letter-spacing: 0.08em; }
   /* бейджи — поверх обложки, справа сверху */
@@ -3546,6 +3583,7 @@ a.menu-link { text-decoration: none; }
     font-size: 15px;
     text-align: left;
     padding-right: 38px;
+    margin-top: auto;
   }
   .view-grid .row .cart-row-btn,
   .view-grid .row .order-mini {
