@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useCountdown } from "../hooks/useCountdown";
 import { CoverView } from "./CoverImage";
 import { useGameCover } from "../hooks/useGameCover";
-import { Deal, formatPrice, isoWeek } from "../lib/games";
+import { Deal, formatPrice, isoWeek, platformShortLabel } from "../lib/games";
 
 interface DealsProps {
   deals: Deal[];
@@ -64,7 +64,8 @@ function Platforms({ platforms, className = "" }: { platforms: string[]; classNa
           className={`store-platform ${platform === "PC" ? "platform-pc" : "platform-console"}`}
           key={platform}
         >
-          {platform}
+          <span className="pl-full">{platform}</span>
+          <span className="pl-short">{platformShortLabel(platform)}</span>
         </span>
       ))}
     </div>

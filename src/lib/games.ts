@@ -149,6 +149,11 @@ export function platformLabel(raw: string): string {
   return raw.trim();
 }
 
+/** Короткая подпись платформы для узких экранов */
+export function platformShortLabel(label: string): string {
+  return label === "Xbox Series X|S" ? "Series X|S" : label;
+}
+
 /** Платформы из ячейки: через запятую, точку с запятой, слэш или «+» */
 export function parsePlatforms(raw: string): string[] {
   const out: string[] = [];

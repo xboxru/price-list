@@ -14,7 +14,7 @@ import {
   X,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { Game, TG_PM, normalize } from "../lib/games";
+import { Game, TG_PM, normalize, platformShortLabel } from "../lib/games";
 
 const CHUNK = 60;
 const ease = [0.2, 0.7, 0.2, 1] as const;
@@ -328,7 +328,8 @@ export default function Catalog({ games, loading, cartIds, addToCart, removeFrom
                               className={`store-platform ${platform === "PC" ? "platform-pc" : "platform-console"}`}
                               key={platform}
                             >
-                              {platform}
+                              <span className="pl-full">{platform}</span>
+                              <span className="pl-short">{platformShortLabel(platform)}</span>
                             </span>
                           ))}
                         </span>

@@ -8,7 +8,7 @@ import {
 } from "../lib/authorCollections";
 import { fetchAuthorDefs } from "../lib/adminSheet";
 import { useGameCover } from "../hooks/useGameCover";
-import type { Game } from "../lib/games";
+import { platformShortLabel, type Game } from "../lib/games";
 import { CoverView } from "./CoverImage";
 
 interface CardProps {
@@ -46,7 +46,8 @@ function CollectionItem({ item, index, inCart, addToCart, openCart }: CardProps)
               className={`store-platform ${platform === "PC" ? "platform-pc" : "platform-console"}`}
               key={platform}
             >
-              {platform}
+              <span className="pl-full">{platform}</span>
+              <span className="pl-short">{platformShortLabel(platform)}</span>
             </span>
           ))}
         </div>

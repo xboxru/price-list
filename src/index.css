@@ -1497,6 +1497,13 @@ img {
   gap: 6px;
 }
 
+/* на телефоне длинная подпись платформы сокращается */
+.pl-short { display: none; }
+@media (max-width: 720px) {
+  .pl-full { display: none; }
+  .pl-short { display: inline; }
+}
+
 .store-platform {
   display: inline-flex;
   align-items: center;
