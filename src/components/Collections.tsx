@@ -42,7 +42,10 @@ function CollectionItem({ item, index, inCart, addToCart, openCart }: CardProps)
 
         <div className="store-platforms">
           {item.platforms.map((platform) => (
-            <span className="store-platform" key={platform}>
+            <span
+              className={`store-platform ${platform === "PC" ? "platform-pc" : "platform-console"}`}
+              key={platform}
+            >
               {platform}
             </span>
           ))}
