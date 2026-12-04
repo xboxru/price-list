@@ -214,7 +214,7 @@ export default function Navbar({ currentPage, setPage, onSearch }: NavbarProps) 
             </div>
 
             <div className="menu-footer">
-              <p>XP BOX · Xbox Россия</p>
+              <p>XP BOX · игровой сервис</p>
               <p className="sub">Цены обновляются автоматически</p>
             </div>
           </motion.div>

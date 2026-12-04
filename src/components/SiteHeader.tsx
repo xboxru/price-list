@@ -455,8 +455,8 @@ export default function SiteHeader({
                 </div>
 
                 <div className="menu-footer">
-                  <p>XP Box · Xbox Россия</p>
-                  <p className="sub">Цены обновляются автоматически · ежедневно 11:00–23:00 мск</p>
+                  <p>XP Box · игровой сервис</p>
+                  <p className="sub">Работаем для вас с 2020 года</p>
                 </div>
               </motion.div>
             </>
