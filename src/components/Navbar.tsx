@@ -153,7 +153,7 @@ export default function Navbar({ currentPage, setPage, onSearch }: NavbarProps) 
                   type="search"
                   enterKeyHint="search"
                   autoComplete="off"
-                  placeholder="Поиск игры…"
+                  placeholder="Поиск"
                   value={searchValue}
                   onChange={(e) => setSearchValue(e.target.value)}
                   onKeyDown={(e) => {

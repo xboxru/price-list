@@ -239,7 +239,7 @@ export default function SiteHeader({
             type="search"
             enterKeyHint="search"
             autoComplete="off"
-            placeholder="Найти игру или подписку…"
+            placeholder="Поиск"
             aria-label="Поиск по прайсу"
             value={query}
             ref={searchInputRef}
@@ -342,7 +342,7 @@ export default function SiteHeader({
                     type="search"
                     enterKeyHint="search"
                     autoComplete="off"
-                    placeholder="Поиск игры…"
+                    placeholder="Поиск"
                     value={mobileQuery}
                     ref={mobileInputRef}
                     onChange={(e) => setMobileQuery(e.target.value)}

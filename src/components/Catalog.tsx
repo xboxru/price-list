@@ -201,7 +201,7 @@ export default function Catalog({ games, loading, cartIds, addToCart, removeFrom
             id="catalogSearch"
             className="search-input"
             type="text"
-            placeholder="Поиск по названию — например, «witcher»…"
+            placeholder="Найти игру"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             autoCapitalize="none"
