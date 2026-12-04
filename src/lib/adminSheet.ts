@@ -45,6 +45,13 @@ import type { Review } from "./reviews.ts";
  *    C: Подписка      — справочно, для вашего удобства (сайт эту колонку не читает)
  *    Если ID нет в таблице, сайт показывает цену из subscriptions.ts.
  *
+ *  Лист «Карты»  (карты пополнения PlayStation Store · Турция)
+ *    A: ID            — код карты (card-ps-tr-250, card-ps-tr-500 … card-ps-tr-5500)
+ *    B: Цена          — цена в рублях (можно с пробелами и значком ₽)
+ *    C: Карта         — справочно, для вашего удобства (сайт эту колонку не читает)
+ *    Если листа «Карты» нет, цены карт берутся из листа «Подписки» с теми же ID.
+ *    Если ID нет и там, сайт показывает цену из giftCards.ts.
+ *
  * Если листа нет или он пуст, сайт использует список из authorCollections.ts.
  * Таблица должна быть доступна по ссылке («Все, у кого есть ссылка — просмотр»),
  * как и лист с прайсом.
@@ -55,6 +62,7 @@ export const ADMIN_SHEET_ID = SHEET_ID;
 export const COLLECTIONS_TAB = "Подборки";
 export const COVERS_TAB = "Обложки";
 export const SUBSCRIPTIONS_TAB = "Подписки";
+export const CARDS_TAB = "Карты";
 export const SLIDER_TAB = "Слайдер";
 export const REVIEWS_TAB = "Отзывы";
 
@@ -163,6 +171,16 @@ export function parseSubscriptionRows(rows: Rows): Record<string, number> {
 export async function fetchSubscriptionPrices(init?: RequestInit): Promise<Record<string, number> | null> {
   const rows = await fetchTab(SUBSCRIPTIONS_TAB, "A:C", init);
   return rows ? parseSubscriptionRows(rows) : null;
+}
+
+/**
+ * ID карты пополнения → цена (₽).
+ * Сначала лист «Карты», если его нет — тот же список ID в листе «Подписки».
+ */
+export async function fetchCardPrices(init?: RequestInit): Promise<Record<string, number> | null> {
+  const own = await fetchTab(CARDS_TAB, "A:C", init);
+  if (own) return parseSubscriptionRows(own);
+  return fetchSubscriptionPrices(init);
 }
 
 export function parseSlideRows(rows: Rows): SlideDef[] {

@@ -6,6 +6,7 @@ import Cart, { CartItem } from "./components/Cart";
 import Catalog from "./components/Catalog";
 import Collections from "./components/Collections";
 import Deals from "./components/Deals";
+import GiftCards from "./components/GiftCards";
 import Footer from "./components/Footer";
 import Header from "./components/Header";
 import HowToOrder from "./components/HowToOrder";
@@ -19,8 +20,8 @@ import { ScrollTop, Toast } from "./components/Overlays";
 import { useCopyToast } from "./hooks/useCopyToast";
 import { Deal, Game, fallbackGames, fetchGames, parsePrice, resolveDeals } from "./lib/games";
 
-type PageId = "games" | "subs" | "collections" | "reviews";
-const PAGES: PageId[] = ["games", "subs", "collections", "reviews"];
+type PageId = "games" | "subs" | "cards" | "collections" | "reviews";
+const PAGES: PageId[] = ["games", "subs", "cards", "collections", "reviews"];
 
 /** Вкладка из адреса: «#/collections» → collections; без хэша — главная («Игры Xbox») */
 function pageFromHash(): PageId {
@@ -193,6 +194,12 @@ export default function App() {
             Подписки
           </button>
           <button
+            className={`nav-tab ${page === "cards" ? "active" : ""}`}
+            onClick={() => setPage("cards")}
+          >
+            Карты пополнения
+          </button>
+          <button
             className={`nav-tab ${page === "reviews" ? "active" : ""}`}
             onClick={() => setPage("reviews")}
           >
@@ -227,6 +234,8 @@ export default function App() {
           <Collections games={games} cartIds={cartIds} addToCart={addToCart} openCart={openCart} />
         ) : page === "reviews" ? (
           <Reviews />
+        ) : page === "cards" ? (
+          <GiftCards cartIds={cartIds} addToCart={addToCart} openCart={openCart} />
         ) : (
           <Subscriptions cartIds={cartIds} addToCart={addToCart} openCart={openCart} />
         )}

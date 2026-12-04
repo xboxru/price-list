@@ -1822,6 +1822,251 @@ img {
 .btn-ps svg { color: #fff !important; }
 
 /* ============================================================
+   GIFT CARDS (карты пополнения)
+   ============================================================ */
+.gift-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 18px;
+  margin-top: 20px;
+}
+
+.gift-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+}
+.gift-card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(0, 112, 209, 0.45);
+  box-shadow: 0 20px 40px -22px rgba(0, 112, 209, 0.55);
+}
+
+.gift-face {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+  min-height: 112px;
+  padding: 16px;
+  border-radius: 14px;
+  overflow: hidden;
+  background: linear-gradient(140deg, #07356b 0%, #0070d1 58%, #1ba4ff 100%);
+}
+.gift-face::after {
+  content: "";
+  position: absolute;
+  right: -46px;
+  bottom: -62px;
+  width: 156px;
+  height: 156px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+  pointer-events: none;
+}
+
+.gift-face-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6px 8px;
+  /* место под бейдж региона в правом верхнем углу */
+  padding-right: 58px;
+}
+
+.gift-face-brand {
+  flex: 1 1 auto;
+  line-height: 1.25;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.gift-face-amount {
+  font-family: var(--font-mono);
+  font-size: 27px;
+  font-weight: 800;
+  line-height: 1;
+  color: #fff;
+}
+.gift-face-amount span {
+  margin-left: 5px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: rgba(255, 255, 255, 0.82);
+}
+
+.gift-face-region {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  flex-shrink: 0;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: #d81f2a;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  line-height: 1.35;
+  white-space: nowrap;
+  color: #fff;
+}
+
+.gift-desc {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.gift-bottom {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: auto;
+}
+
+.gift-price {
+  font-family: var(--font-mono);
+  font-size: 24px;
+  font-weight: 800;
+  color: var(--text);
+}
+
+/* Кнопка в карточке: текст всегда в одну строку, иначе на узких экранах он съезжает */
+.gift-card .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 12px 10px;
+  font-size: 13.5px;
+  white-space: nowrap;
+}
+.gift-card .btn span {
+  white-space: nowrap;
+}
+
+@media (max-width: 720px) {
+  .gift-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .gift-card {
+    gap: 10px;
+    padding: 13px;
+  }
+  .gift-face {
+    min-height: 84px;
+    padding: 12px;
+    gap: 10px;
+  }
+  /* Бейдж сам переносится под надпись, если в строку они не помещаются */
+  .gift-face-top {
+    gap: 4px 6px;
+    padding-right: 56px;
+  }
+  .gift-face-brand {
+    font-size: 9px;
+    letter-spacing: 0.07em;
+  }
+  .gift-face-amount {
+    font-size: 20px;
+  }
+  .gift-face-region {
+    top: 6px;
+    right: 6px;
+    padding: 1px 5px;
+    font-size: 8.5px;
+  }
+  .gift-desc {
+    font-size: 11.5px;
+  }
+  .gift-price {
+    font-size: 18px;
+  }
+  /* На узкой карточке длинная надпись переносится на вторую строку, а не вылезает за кнопку */
+  .gift-card .btn {
+    gap: 5px;
+    padding: 10px 6px;
+    font-size: 12px;
+    white-space: normal;
+    line-height: 1.2;
+    text-align: center;
+  }
+  .gift-card .btn span {
+    white-space: normal;
+    text-align: center;
+  }
+  .gift-card .btn svg {
+    width: 14px;
+    height: 14px;
+  }
+}
+
+.gift-brand-short {
+  display: none;
+}
+
+/* Совсем узкие экраны: в режиме «списком» карточки в один столбец, в режиме «плиткой» — по две */
+@media (max-width: 480px) {
+  .gift-grid {
+    grid-template-columns: 1fr;
+  }
+  .view-grid .gift-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .view-grid .gift-card {
+    gap: 10px;
+    padding: 12px;
+  }
+  .view-grid .gift-face {
+    min-height: 76px;
+    padding: 10px;
+    gap: 8px;
+  }
+  /* в узкой плитке место под бейдж короче — название магазина сокращаем */
+  .view-grid .gift-face-top {
+    padding-right: 48px;
+  }
+  .view-grid .gift-brand-full {
+    display: none;
+  }
+  .view-grid .gift-brand-short {
+    display: inline;
+  }
+  .view-grid .gift-face-amount {
+    font-size: 18px;
+  }
+  .view-grid .gift-face-region {
+    top: 5px;
+    right: 5px;
+  }
+  .view-grid .gift-desc {
+    font-size: 11px;
+  }
+  .view-grid .gift-price {
+    font-size: 16px;
+  }
+  .view-grid .gift-card .btn {
+    padding: 9px 4px;
+    font-size: 11.5px;
+  }
+}
+
+/* ============================================================
    NAV TABS
    ============================================================ */
 .nav-tabs {
