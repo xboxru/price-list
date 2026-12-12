@@ -2340,6 +2340,13 @@ img {
   border: 1px solid rgba(245, 158, 11, 0.3);
 }
 
+/* бейдж «СКИДКА» — ставится знаком 👍 в Google-таблице */
+.hot-badge.sale-badge {
+  color: #84cc16;
+  background: rgba(132, 204, 22, 0.12);
+  border: 1px solid rgba(132, 204, 22, 0.35);
+}
+
 /* в плитке бейджи лежат прямо на обложке — делаем их непрозрачными и контрастными
    (в списке остаются прежними, на тёмном фоне карточки) */
 .view-grid .row-badges .hot-badge {
@@ -2356,6 +2363,11 @@ img {
 .view-grid .row-badges .hot-badge.preorder-badge {
   color: #1b1204;
   background: #f59e0b;
+  border-color: rgba(0, 0, 0, 0.3);
+}
+.view-grid .row-badges .hot-badge.sale-badge {
+  color: #1a2e05;
+  background: #84cc16;
   border-color: rgba(0, 0, 0, 0.3);
 }
 

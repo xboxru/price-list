@@ -7,6 +7,7 @@ export const API_KEY = "AIzaSyAz6NMjP-Sgq2P9FgGOc8T1prYM57b-An0";
 /**
  * Лист «ru price»: A — название игры, B — цена, C — необязательно: ссылка на обложку (2:3),
  * D — необязательно: платформы через запятую (например «Xbox One, PC»).
+ * Знак 👍 в любой ячейке строки ставит у игры бейдж «СКИДКА».
  * Ссылка на обложку должна быть прямой (заканчиваться на .jpg/.png/.webp или быть адресом картинки),
  * тогда в прайс-листе слева от названия покажется миниатюра.
  * Платформы из колонки D имеют приоритет: если ячейка пустая — определяются из названия игры.
@@ -42,6 +43,7 @@ export interface Game {
   hot: boolean;        // had a flame marker in the sheet
   isNew: boolean;      // had a 🆕 marker in the sheet
   isPreorder: boolean; // had a 📆 marker in the sheet
+  isDiscount: boolean; // had a 👍 marker in the sheet — бейдж «СКИДКА»
   cover: string | null; // ссылка на обложку из колонки C (только http/https)
 }
 
@@ -112,12 +114,19 @@ export function formatPrice(value: number): string {
   return `${value.toLocaleString("ru-RU")} ₽`;
 }
 
-export function cleanName(raw: string): { name: string; hot: boolean; isNew: boolean; isPreorder: boolean } {
+export function cleanName(raw: string): {
+  name: string;
+  hot: boolean;
+  isNew: boolean;
+  isPreorder: boolean;
+  isDiscount: boolean;
+} {
   const hot = /\u{1F525}|⭐|🏆/u.test(raw);
   const isNew = /\ud83c\udd95/u.test(raw) || /🆕/.test(raw);
   const isPreorder = /📆/.test(raw) || /\u{1F4C6}/u.test(raw);
+  const isDiscount = /👍/.test(raw);
   const name = raw.replace(EMOJI_RE, "").replace(/\s+/g, " ").trim();
-  return { name: name || raw, hot, isNew, isPreorder };
+  return { name: name || raw, hot, isNew, isPreorder, isDiscount };
 }
 
 export function parseSheet(values: string[][] | undefined): Game[] {
@@ -126,7 +135,9 @@ export function parseSheet(values: string[][] | undefined): Game[] {
   for (let i = 1; i < values.length; i++) {
     const row = values[i];
     if (!row || !row[0] || !row[1]) continue;
-    const { name, hot, isNew, isPreorder } = cleanName(String(row[0]));
+    const { name, hot, isNew, isPreorder, isDiscount } = cleanName(String(row[0]));
+    // 👍 может стоять в любой ячейке строки (в названии, в цене и т. д.)
+    const discountMark = isDiscount || row.some((cell) => /👍/.test(String(cell ?? "")));
     const price = String(row[1]).trim();
     const coverRaw = String(row[2] ?? "").trim();
     const title = displayTitle(name);
@@ -143,6 +154,7 @@ export function parseSheet(values: string[][] | undefined): Game[] {
       hot,
       isNew,
       isPreorder,
+      isDiscount: discountMark,
       cover: /^https?:\/\//i.test(coverRaw) ? coverRaw : null,
     });
   }

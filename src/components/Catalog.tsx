@@ -12,6 +12,7 @@ import {
   Send,
   Share2,
   ShoppingCart,
+  Tag,
   X,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
@@ -365,8 +366,14 @@ export default function Catalog({ games, loading, cartIds, addToCart, removeFrom
                       </span>
                     )}
                     <span className="row-name">
-                      {(g.hot || g.isNew || g.isPreorder) && (
+                      {(g.hot || g.isNew || g.isPreorder || g.isDiscount) && (
                         <span className="row-badges">
+                          {g.isDiscount && (
+                            <span className="hot-badge sale-badge">
+                              <Tag size={10} />
+                              СКИДКА
+                            </span>
+                          )}
                           {g.isPreorder && (
                             <span className="hot-badge preorder-badge">
                               ПРЕДЗАКАЗ
