@@ -2204,7 +2204,7 @@ img {
 
 .list-head {
   display: grid;
-  grid-template-columns: 52px 32px minmax(0, 1fr) 168px 130px 44px;
+  grid-template-columns: 52px 32px minmax(0, 1fr) 168px 130px 80px;
   gap: 12px;
   padding: 10px 14px;
   font-family: var(--font-mono);
@@ -2220,7 +2220,7 @@ img {
 
 .row {
   display: grid;
-  grid-template-columns: 52px 32px minmax(0, 1fr) 168px 130px 44px;
+  grid-template-columns: 52px 32px minmax(0, 1fr) 168px 130px 80px;
   gap: 12px;
   align-items: center;
   padding: 11px 14px;
@@ -2447,6 +2447,33 @@ button.row-cover:hover { transform: scale(1.12); border-color: var(--accent); }
   opacity: 0;
   transform: scale(0.85);
 }
+/* ── кнопка «Поделиться игрой»: ссылка вида site/#/games?game=123 ── */
+.row-share {
+  grid-column: 6;
+  justify-self: start;
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--line);
+  color: var(--muted);
+  cursor: pointer;
+  opacity: 0.6;
+  transition: all 0.2s;
+}
+.row-share:hover { opacity: 1; background: var(--accent-soft); border-color: rgba(0, 255, 157, 0.4); color: var(--accent); }
+.row .cart-row-btn, .row .order-mini { grid-column: 6; justify-self: end; }
+/* игра, открытая по ссылке: подсветка, чтобы её сразу было видно */
+.row.shared-hit {
+  border-color: rgba(0, 255, 157, 0.45);
+  background: rgba(0, 255, 157, 0.05);
+  box-shadow: 0 0 0 1px rgba(0, 255, 157, 0.25) inset;
+}
+
 .row:hover .cart-row-btn, .cart-row-btn.in-cart { opacity: 1; transform: scale(1); }
 .cart-row-btn:hover { background: var(--accent-soft); border-color: rgba(0, 255, 157, 0.4); color: var(--accent); }
 .cart-row-btn.in-deal { opacity: 1; transform: scale(1); }
@@ -2974,7 +3001,7 @@ button.row-cover:hover { transform: scale(1.12); border-color: var(--accent); }
 
 @media (max-width: 720px) {
   .row, .list-head {
-    grid-template-columns: 32px minmax(0, 1fr) 92px 40px;
+    grid-template-columns: 32px minmax(0, 1fr) 88px 72px;
     gap: 10px;
     padding-left: 12px;
     padding-right: 10px;
@@ -2992,6 +3019,7 @@ button.row-cover:hover { transform: scale(1.12); border-color: var(--accent); }
   .row .row-price { grid-row: 1; grid-column: 3; }
   .row .cart-row-btn,
   .row .order-mini { grid-row: 1; grid-column: 4; justify-self: end; }
+  .row .row-share { grid-row: 1; grid-column: 4; justify-self: start; width: 28px; height: 28px; }
   .row .copy-ico { opacity: 1; transform: none; }
   .sort-btn .lbl { display: none; }
   .count-chip { display: none; }
@@ -3756,8 +3784,18 @@ a.menu-link { text-decoration: none; }
   .view-grid .row-price {
     font-size: 13.5px;
     text-align: left;
-    padding-right: 32px;
+    padding-right: 74px;
     margin-top: auto;
+  }
+  /* в плитке кнопки стоят поверх карточки: «поделиться» левее корзины */
+  .view-grid .row .row-share {
+    position: absolute;
+    right: 40px;
+    bottom: 8px;
+    width: 28px;
+    height: 28px;
+    border-radius: 9px;
+    opacity: 1;
   }
   .view-grid .hot-badge { font-size: 8px; padding: 1px 5px; letter-spacing: 0.08em; }
   /* бейджи платформ: своя строка во всю ширину карточки, переносятся, а не вылезают */
@@ -3877,8 +3915,17 @@ a.menu-link { text-decoration: none; }
   .view-grid .row-price {
     font-size: 15px;
     text-align: left;
-    padding-right: 38px;
+    padding-right: 80px;
     margin-top: auto;
+  }
+  .view-grid .row .row-share {
+    position: absolute;
+    right: 46px;
+    bottom: 10px;
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+    opacity: 1;
   }
   .view-grid .row .cart-row-btn,
   .view-grid .row .order-mini {

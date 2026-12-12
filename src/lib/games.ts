@@ -16,6 +16,21 @@ export const SHEET_URL = `https://sheets.googleapis.com/v4/spreadsheets/${SHEET_
 export const TG_CHANNEL = "https://t.me/spelonline";
 export const TG_PM = "https://t.me/realfurys";
 
+/**
+ * Ссылка на конкретную игру: «адрес сайта/#/games?game=123».
+ * Её можно вставить в пост Telegram — при открытии сайт покажет эту игру и её цену.
+ */
+export function gameLink(id: number): string {
+  const base = `${window.location.origin}${window.location.pathname}`;
+  return `${base}#/games?game=${id}`;
+}
+
+/** Номер игры из адреса страницы: «#/games?game=123» → 123; иначе null */
+export function gameIdFromHash(hash: string = window.location.hash): number | null {
+  const match = hash.match(/[?&]game=(\d+)/);
+  return match ? Number(match[1]) : null;
+}
+
 export interface Game {
   id: number;
   name: string;        // cleaned display name (с платформенным хвостом)

@@ -228,7 +228,7 @@ export default function App() {
 
             <Marquee />
 
-            <Catalog games={games} loading={loading} cartIds={cartIds} addToCart={addToCart} removeFromCart={removeFromCart} openCart={openCart} />
+            <Catalog games={games} loading={loading} cartIds={cartIds} addToCart={addToCart} removeFromCart={removeFromCart} openCart={openCart} onCopy={copy} />
           </>
         ) : page === "collections" ? (
           <Collections games={games} cartIds={cartIds} addToCart={addToCart} openCart={openCart} />

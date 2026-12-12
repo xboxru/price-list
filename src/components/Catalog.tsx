@@ -10,11 +10,12 @@ import {
   Plus,
   Search,
   Send,
+  Share2,
   ShoppingCart,
   X,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { Game, TG_PM, normalize, platformShortLabel } from "../lib/games";
+import { Game, TG_PM, gameIdFromHash, gameLink, normalize, platformShortLabel } from "../lib/games";
 
 const CHUNK = 60;
 const ease = [0.2, 0.7, 0.2, 1] as const;
@@ -28,6 +29,8 @@ interface CatalogProps {
   addToCart: (id: string, name: string, price: string) => void;
   removeFromCart: (id: string) => void;
   openCart: () => void;
+  /** Показать всплывающее сообщение (например, «Ссылка скопирована») */
+  onCopy?: (text: string, message?: string) => void;
 }
 
 const lightNorm = (s: string) => s.toLowerCase().replace(/ё/g, "е");
@@ -101,10 +104,12 @@ function ContactDropdown() {
   );
 }
 
-export default function Catalog({ games, loading, cartIds, addToCart, removeFromCart, openCart }: CatalogProps) {
+export default function Catalog({ games, loading, cartIds, addToCart, removeFromCart, openCart, onCopy }: CatalogProps) {
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<SortMode>("none");
   const [visible, setVisible] = useState(CHUNK);
+  // игра из ссылки (#/games?game=123) — её подсвечиваем и прокручиваем к ней
+  const [sharedId, setSharedId] = useState<number | null>(null);
   const [zoomed, setZoomed] = useState<{ src: string; name: string } | null>(null);
   // названия, развёрнутые в плитке (когда текст обрезан двумя строками)
   const [expandedNames, setExpandedNames] = useState<Set<number>>(new Set());
@@ -165,6 +170,69 @@ export default function Catalog({ games, loading, cartIds, addToCart, removeFrom
     const id = `game-${g.id}`;
     if (cartIds.has(id)) removeFromCart(id);
     else addToCart(id, g.name, g.price);
+  };
+
+  // ── ссылка на игру: открываем её сразу и прокручиваем к ней ──
+  useEffect(() => {
+    const openShared = (id: number) => {
+      const game = games.find((g) => g.id === id);
+      if (!game) return;
+      setQuery(game.title);
+      setSort("none");
+      setVisible(CHUNK);
+      setSharedId(id);
+    };
+    const onHashChange = () => {
+      const id = gameIdFromHash();
+      if (id) openShared(id);
+      else {
+        // ушли на обычную ссылку без игры — снимаем поиск и подсветку
+        setSharedId(null);
+        setQuery("");
+      }
+    };
+    const id = gameIdFromHash();
+    if (id) openShared(id);
+    window.addEventListener("hashchange", onHashChange);
+    return () => window.removeEventListener("hashchange", onHashChange);
+  }, [games]);
+
+  // Прокрутка к найденной игре. Обложки и слайдер выше грузятся позже и сдвигают
+  // страницу, поэтому поправляем позицию несколько раз, пока строка не окажется на экране.
+  useEffect(() => {
+    if (sharedId === null) return;
+    let tries = 0;
+    let timer = 0;
+    const tick = () => {
+      const row = document.querySelector<HTMLElement>(`[data-game-id="${sharedId}"]`);
+      if (row) {
+        const rect = row.getBoundingClientRect();
+        const visible = rect.top >= 0 && rect.bottom <= window.innerHeight;
+        // «instant», а не «smooth»: плавная прокрутка страницы отменяется при
+        // следующих проверках, и ссылка открывалась бы на самом верху
+        if (!visible) row.scrollIntoView({ behavior: "instant", block: "center" });
+      }
+      tries += 1;
+      if (tries < 6) timer = window.setTimeout(tick, 400);
+    };
+    timer = window.setTimeout(tick, 200);
+    return () => window.clearTimeout(timer);
+  }, [sharedId, filtered.length]);
+
+  const shareGame = async (g: Game, e: React.MouseEvent) => {
+    e.stopPropagation();
+    const url = gameLink(g.id);
+    const text = `${g.title} — ${g.price}`;
+    const share = navigator.share?.bind(navigator);
+    if (share) {
+      try {
+        await share({ title: g.title, text, url });
+        return;
+      } catch {
+        /* отменили окно «Поделиться» — копируем ссылку */
+      }
+    }
+    onCopy?.(url, "Ссылка на игру скопирована");
   };
 
   const cycleSort = () => setSort((s) => (s === "none" ? "asc" : s === "asc" ? "desc" : "none"));
@@ -269,8 +337,9 @@ export default function Catalog({ games, loading, cartIds, addToCart, removeFrom
                 const cover = g.cover;
                 return (
                   <div
-                    className={`row ${g.hot ? "hot" : ""} ${inCart ? "in-cart-row" : ""}`}
+                    className={`row ${g.hot ? "hot" : ""} ${inCart ? "in-cart-row" : ""} ${sharedId === g.id ? "shared-hit" : ""}`}
                     key={g.id}
+                    data-game-id={g.id}
                     onClick={(e) => handleToggleCart(g, e)}
                     title={inCart ? "Убрать из корзины" : "Добавить в корзину"}
                   >
@@ -337,6 +406,15 @@ export default function Catalog({ games, loading, cartIds, addToCart, removeFrom
                       </span>
                     )}
                     <span className="row-price">{g.price}</span>
+                    <button
+                      type="button"
+                      className="row-share"
+                      onClick={(e) => shareGame(g, e)}
+                      title="Поделиться игрой"
+                      aria-label={`Поделиться: ${g.name}`}
+                    >
+                      <Share2 size={14} />
+                    </button>
                     {inCart ? (
                       <button
                         type="button"
