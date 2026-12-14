@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./notfound.css";
 
 /* ============================================================
    DESIGN TOKENS
@@ -2342,9 +2343,9 @@ img {
 
 /* бейдж «СКИДКА» — ставится знаком 👍 в Google-таблице */
 .hot-badge.sale-badge {
-  color: #84cc16;
-  background: rgba(132, 204, 22, 0.12);
-  border: 1px solid rgba(132, 204, 22, 0.35);
+  color: #ffd800;
+  background: rgba(255, 216, 0, 0.12);
+  border: 1px solid rgba(255, 216, 0, 0.35);
 }
 
 /* в плитке бейджи лежат прямо на обложке — делаем их непрозрачными и контрастными
@@ -2366,8 +2367,8 @@ img {
   border-color: rgba(0, 0, 0, 0.3);
 }
 .view-grid .row-badges .hot-badge.sale-badge {
-  color: #1a2e05;
-  background: #84cc16;
+  color: #1a1500;
+  background: #ffd800;
   border-color: rgba(0, 0, 0, 0.3);
 }
 

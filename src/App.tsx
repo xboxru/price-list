@@ -13,6 +13,7 @@ import HowToOrder from "./components/HowToOrder";
 import Reviews from "./components/Reviews";
 import Marquee from "./components/Marquee";
 import Navbar from "./components/Navbar";
+import NotFound from "./components/NotFound";
 import SiteHeader from "./components/SiteHeader";
 import Slider from "./components/Slider";
 import Subscriptions from "./components/Subscriptions";
@@ -29,6 +30,12 @@ function pageFromHash(): PageId {
   return id && PAGES.includes(id) ? id : "games";
 }
 
+/** Неизвестный адрес («#/asdf») → страница 404 */
+function isNotFoundHash(): boolean {
+  const id = window.location.hash.match(/^#\/([\w-]+)/)?.[1];
+  return !!id && !PAGES.includes(id as PageId);
+}
+
 /**
  * Вид шапки:
  *  "two-tier" — двухъярусная: справочная строка, поиск/корзина/связь, меню разделов
@@ -43,15 +50,20 @@ export default function App() {
   // Текущая вкладка хранится в адресе (#/collections, #/subs, #/reviews), поэтому
   // после перезагрузки страницы остаёмся на ней, а кнопка «Назад» возвращает на прошлую вкладку
   const [page, setPageState] = useState<PageId>(pageFromHash);
+  const [notFound, setNotFound] = useState(isNotFoundHash);
   const setPage = useCallback((next: PageId) => {
     setPageState(next);
+    setNotFound(false);
     const hash = next === "games" ? "" : `#/${next}`;
     if (window.location.hash !== hash) {
       window.history.pushState(null, "", hash || window.location.pathname + window.location.search);
     }
   }, []);
   useEffect(() => {
-    const onNavigate = () => setPageState(pageFromHash());
+    const onNavigate = () => {
+      setPageState(pageFromHash());
+      setNotFound(isNotFoundHash());
+    };
     window.addEventListener("popstate", onNavigate);
     window.addEventListener("hashchange", onNavigate);
     return () => {
@@ -171,7 +183,7 @@ export default function App() {
             <Header total={games.length} />
           )}
 
-          <Slider games={games} cartIds={cartIds} addToCart={addToCart} openCart={openCart} />
+          {!notFound && <Slider games={games} cartIds={cartIds} addToCart={addToCart} openCart={openCart} />}
 
         {HEADER_STYLE === "classic" && (
         <div className="nav-tabs">
@@ -208,7 +220,9 @@ export default function App() {
         </div>
         )}
 
-        {page === "games" ? (
+        {notFound ? (
+          <NotFound onNavigate={setPage} />
+        ) : page === "games" ? (
           <>
             {offline && (
               <div className="net-error" role="alert">
@@ -240,7 +254,7 @@ export default function App() {
           <Subscriptions cartIds={cartIds} addToCart={addToCart} openCart={openCart} />
         )}
 
-        <HowToOrder />
+                {!notFound && <HowToOrder />}
       </div>
 
       <div className="shell">

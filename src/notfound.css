@@ -1,0 +1,209 @@
+/* ============================================================
+   404 — «страница вышла из игры»
+   ============================================================ */
+.nf {
+  padding: clamp(24px, 5vw, 56px) 0 clamp(22px, 4vw, 40px);
+}
+
+.nf-hero {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  text-align: center;
+  padding: clamp(26px, 5vw, 52px) clamp(18px, 4vw, 44px) clamp(24px, 4vw, 44px);
+  border: 1px solid var(--line-strong);
+  border-radius: calc(var(--radius) + 6px);
+  background:
+    radial-gradient(120% 90% at 50% -20%, rgba(0, 255, 157, 0.16), transparent 62%),
+    radial-gradient(90% 80% at 100% 110%, rgba(167, 139, 250, 0.12), transparent 60%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0.012));
+}
+/* слабая сетка, как на фоне сайта */
+.nf-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(ellipse 80% 70% at 50% 30%, black 20%, transparent 78%);
+}
+
+.nf-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--muted);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--line-strong);
+  padding: 7px 13px;
+  border-radius: 99px;
+}
+.nf-tag svg { color: var(--danger); }
+
+.nf-digits {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(2px, 1.6vw, 12px);
+  margin: clamp(14px, 3vw, 26px) 0 clamp(8px, 2vw, 14px);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(74px, 19vw, 158px);
+  line-height: 0.88;
+  letter-spacing: -0.05em;
+  background: linear-gradient(180deg, #ffffff 18%, rgba(255, 255, 255, 0.28) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  text-shadow: none;
+}
+.nf-digits > span:not(.nf-digit) {
+  filter: drop-shadow(0 0 34px rgba(0, 255, 157, 0.22));
+}
+
+/* ноль заменён геймпадом */
+.nf-digit {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: clamp(62px, 15vw, 124px);
+  height: clamp(62px, 15vw, 124px);
+  border-radius: clamp(16px, 3vw, 28px);
+  color: #04120c;
+  -webkit-text-fill-color: currentColor;
+  background: linear-gradient(160deg, #4dffbe, #00d585 62%, #00b877);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.45),
+    0 22px 54px -22px rgba(0, 255, 157, 0.75);
+  transform: rotate(-7deg);
+}
+.nf-digit svg {
+  width: 58%;
+  height: 58%;
+  stroke-width: 2.2;
+}
+
+.nf-title {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(1.35rem, 4.4vw, 2.35rem);
+  line-height: 1.1;
+  text-transform: uppercase;
+  letter-spacing: -0.01em;
+  margin: 0 0 12px;
+}
+.nf-title em {
+  font-style: normal;
+  color: var(--accent);
+}
+
+.nf-text {
+  max-width: 520px;
+  margin: 0 auto;
+  color: var(--muted);
+  font-size: clamp(0.9rem, 1.9vw, 1rem);
+  font-weight: 500;
+  line-height: 1.6;
+}
+
+.nf-path {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  max-width: 100%;
+  margin: 16px 0 0;
+  padding: 6px 12px 6px 14px;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px dashed var(--line-strong);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.nf-path span {
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  font-size: 9.5px;
+}
+.nf-path code {
+  color: var(--text);
+  font-family: inherit;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nf-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin: clamp(20px, 3.4vw, 28px) 0 0;
+}
+
+.nf-ach {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: clamp(20px, 3.4vw, 28px);
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid var(--line);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  text-align: left;
+}
+.nf-ach svg { color: #ffd800; flex-shrink: 0; }
+.nf-ach b { color: var(--text); }
+
+.nf-more {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  margin-top: 18px;
+}
+.nf-more-kicker {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.nf-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.nf-links button {
+  padding: 8px 14px;
+  border-radius: 99px;
+  border: 1px solid var(--line-strong);
+  background: rgba(255, 255, 255, 0.035);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 700;
+  transition: border-color 0.2s, background 0.2s, color 0.2s;
+}
+.nf-links button:hover {
+  border-color: rgba(0, 255, 157, 0.45);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+@media (max-width: 520px) {
+  .nf-actions .btn { width: 100%; }
+  .nf-ach { font-size: 11px; }
+}
