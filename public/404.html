@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#07070c" />
+    <title>Открываем страницу…</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        min-height: 100%;
+        background: #07070c;
+        color: #e7e7ef;
+        font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      }
+      .wrap {
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        text-align: center;
+        padding: 24px;
+        box-sizing: border-box;
+      }
+      .dot {
+        color: #84cc16;
+      }
+      p {
+        margin: 8px 0 0;
+        font-size: 14px;
+        opacity: 0.6;
+      }
+    </style>
+    <script>
+      // GitHub Pages отдаёт этот файл на любой несуществующий путь (например, /494).
+      // Сайт работает на хэш-адресах, поэтому превращаем путь в «#/путь» и открываем главную.
+      (function () {
+        var raw = location.pathname.replace(/\/+$/, "");
+        try {
+          raw = decodeURIComponent(raw);
+        } catch (e) {
+          /* путь с битой кодировкой — оставляем как есть */
+        }
+        var target = location.origin + "/" + location.search + location.hash;
+        if (raw) target = location.origin + "/#" + raw + location.search;
+        location.replace(target);
+      })();
+    </script>
+  </head>
+  <body>
+    <div class="wrap">
+      <div>
+        <strong>Xbox<span class="dot">.</span>Прайс</strong>
+        <p>Открываем страницу… <a href="./" style="color: #84cc16">на главную</a></p>
+      </div>
+    </div>
+  </body>
+</html>

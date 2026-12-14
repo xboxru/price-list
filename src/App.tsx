@@ -24,16 +24,28 @@ import { Deal, Game, fallbackGames, fetchGames, parsePrice, resolveDeals } from 
 type PageId = "games" | "subs" | "cards" | "collections" | "reviews";
 const PAGES: PageId[] = ["games", "subs", "cards", "collections", "reviews"];
 
-/** Вкладка из адреса: «#/collections» → collections; без хэша — главная («Игры Xbox») */
-function pageFromHash(): PageId {
-  const id = window.location.hash.match(/^#\/(\w+)/)?.[1] as PageId | undefined;
-  return id && PAGES.includes(id) ? id : "games";
+/**
+ * Путь из адреса: «#/collections» → collections, «#/games?game=123» → games.
+ * Слэш внутри пути («#/games/foo») даёт «games/foo» — такого раздела нет.
+ */
+function routeFromHash(): string | null {
+  const route = window.location.hash
+    .replace(/^#\/?/, "")
+    .split("?")[0]
+    .replace(/\/+$/, "");
+  return route || null;
 }
 
-/** Неизвестный адрес («#/asdf») → страница 404 */
+/** Вкладка из адреса: «#/collections» → collections; без хэша — главная («Игры Xbox») */
+function pageFromHash(): PageId {
+  const route = routeFromHash() as PageId | null;
+  return route && PAGES.includes(route) ? route : "games";
+}
+
+/** Неизвестный адрес («#/asdf», «#/games/foo») → страница 404 */
 function isNotFoundHash(): boolean {
-  const id = window.location.hash.match(/^#\/([\w-]+)/)?.[1];
-  return !!id && !PAGES.includes(id as PageId);
+  const route = routeFromHash();
+  return !!route && !PAGES.includes(route as PageId);
 }
 
 /**
