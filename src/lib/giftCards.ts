@@ -10,39 +10,25 @@ export interface GiftCard {
   /** Номинал карты в валюте региона */
   amount: number;
   currency: string;
-  /** Запасная цена в рублях: показывается, если цены нет в таблице */
-  price: number;
   description: string;
 }
 
 /**
  * =============================================
  * КАРТЫ ПОПОЛНЕНИЯ PLAYSTATION STORE · ТУРЦИЯ
- * Цены меняются в Google Таблице: лист «Карты», колонка A — ID, B — цена в рублях
+ * Цены берутся только из Google Таблицы: лист «Карты», колонка A — ID, B — цена в рублях
  * (если листа «Карты» нет, цены берутся из листа «Подписки» с теми же ID).
- * Числа здесь — запасные, если в таблице цены нет.
+ * Карта без цены в таблице на сайте не показывается.
+ * Здесь только список номиналов — без цен.
  * =============================================
  */
-const PS_TR_AMOUNTS: { amount: number; price: number }[] = [
-  { amount: 250, price: 890 },
-  { amount: 500, price: 1690 },
-  { amount: 750, price: 2490 },
-  { amount: 1000, price: 3290 },
-  { amount: 1500, price: 4790 },
-  { amount: 2000, price: 6390 },
-  { amount: 2500, price: 7890 },
-  { amount: 3000, price: 9390 },
-  { amount: 4000, price: 12490 },
-  { amount: 5000, price: 15490 },
-  { amount: 5500, price: 16990 },
-];
+const PS_TR_AMOUNTS: number[] = [250, 500, 750, 1000, 1500, 2000, 2500, 3000, 4000, 5000, 5500];
 
-export const GIFT_CARDS: GiftCard[] = PS_TR_AMOUNTS.map(({ amount, price }) => ({
+export const GIFT_CARDS: GiftCard[] = PS_TR_AMOUNTS.map((amount) => ({
   id: `card-ps-tr-${amount}`,
   brand: "PlayStation Store",
   region: "tr",
   amount,
   currency: "TRY",
-  price,
   description: "Код пополнения кошелька турецкого аккаунта PSN.",
 }));

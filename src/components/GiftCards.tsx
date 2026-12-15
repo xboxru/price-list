@@ -12,17 +12,20 @@ const ease = [0.2, 0.7, 0.2, 1] as const;
 let pricesPromise: Promise<Record<string, number> | null> | null = null;
 const loadPrices = () => (pricesPromise ??= fetchCardPrices());
 
-/** Цены из таблицы; ready=false, пока идёт загрузка (старые не показываем, чтобы не мигали) */
+/**
+ * Цены из таблицы; ready=false, пока идёт загрузка (старые не показываем, чтобы не мигали).
+ * prices=null — таблица недоступна, тогда карты не показываются.
+ */
 function useCardPrices() {
-  const [state, setState] = useState<{ ready: boolean; prices: Record<string, number> }>({
+  const [state, setState] = useState<{ ready: boolean; prices: Record<string, number> | null }>({
     ready: false,
-    prices: {},
+    prices: null,
   });
 
   useEffect(() => {
     let cancelled = false;
     loadPrices().then((prices) => {
-      if (!cancelled) setState({ ready: true, prices: prices ?? {} });
+      if (!cancelled) setState({ ready: true, prices });
     });
     return () => {
       cancelled = true;
@@ -36,7 +39,6 @@ function CardTile({
   card,
   index,
   price,
-  priceReady,
   inCart,
   onAddToCart,
   onOpenCart,
@@ -44,7 +46,6 @@ function CardTile({
   card: GiftCard;
   index: number;
   price: number;
-  priceReady: boolean;
   inCart: boolean;
   onAddToCart: () => void;
   onOpenCart: () => void;
@@ -74,16 +75,14 @@ function CardTile({
       <p className="gift-desc">{card.description}</p>
 
       <div className="gift-bottom">
-        <div className="gift-price" style={priceReady ? undefined : { opacity: 0.35 }}>
-          {priceReady ? formatPrice(price) : "…"}
-        </div>
+        <div className="gift-price">{formatPrice(price)}</div>
         {inCart ? (
           <button className="btn btn-ps" style={{ width: "100%" }} onClick={onOpenCart}>
             <ShoppingCart size={16} />
             <span style={{ position: "relative", top: "-1px" }}>Открыть корзину</span>
           </button>
         ) : (
-          <button className="btn btn-ps" style={{ width: "100%" }} onClick={onAddToCart} disabled={!priceReady}>
+          <button className="btn btn-ps" style={{ width: "100%" }} onClick={onAddToCart}>
             <Plus size={16} />
             <span style={{ position: "relative", top: "-1px" }}>В корзину</span>
           </button>
@@ -103,13 +102,16 @@ export default function GiftCards({
   openCart: () => void;
 }) {
   const { ready, prices } = useCardPrices();
-  const cards = useMemo(
-    () =>
-      GIFT_CARDS.map((c) => ({ card: c, price: prices[c.id.toLowerCase()] ?? c.price })).sort(
-        (a, b) => a.card.amount - b.card.amount
-      ),
-    [prices]
-  );
+  const cards = useMemo(() => {
+    // Запасных цен нет: пока таблица не загрузилась или недоступна — список пуст
+    if (!ready || !prices) return [];
+    return GIFT_CARDS.map((c) => {
+      const fromSheet = prices[c.id.toLowerCase()];
+      return fromSheet !== undefined ? { card: c, price: fromSheet } : null;
+    })
+      .filter((item): item is { card: GiftCard; price: number } => item !== null)
+      .sort((a, b) => a.card.amount - b.card.amount);
+  }, [ready, prices]);
 
   return (
     <section className="subs-section" id="cards">
@@ -135,7 +137,6 @@ export default function GiftCards({
             card={card}
             index={i}
             price={price}
-            priceReady={ready}
             inCart={cartIds.has(card.id)}
             onAddToCart={() =>
               addToCart(
