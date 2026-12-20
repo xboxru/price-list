@@ -4429,7 +4429,13 @@ a.menu-link { text-decoration: none; }
   padding: 0;
   border: 0;
 }
-.reviews-waline .wl-user img {
+.reviews-waline .wl-user:not(:has(.administrator-icon)) img {
+  border-radius: 14px;
+  border: 1px solid var(--line-strong);
+  content: url("/comment.jpg");
+}
+/* аватар администратора остаётся оригинальным */
+.reviews-waline .wl-user:has(.administrator-icon) img {
   border-radius: 14px;
   border: 1px solid var(--line-strong);
 }
