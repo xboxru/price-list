@@ -94,7 +94,14 @@ export default function HowToOrder() {
                     exit={{ height: 0, opacity: 0 }}
                     transition={{ duration: 0.24, ease }}
                   >
-                    <p>{item.answer}</p>
+                    {item.answer && <p>{item.answer}</p>}
+                    {item.points && (
+                      <ul className="faq-list">
+                        {item.points.map((pt) => (
+                          <li key={pt}>{pt}</li>
+                        ))}
+                      </ul>
+                    )}
                   </motion.div>
                 )}
               </AnimatePresence>
