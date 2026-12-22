@@ -102,7 +102,7 @@ export default function Deals({ deals, cartIds, addToCart, removeFromCart, openC
   const toggleDeal = (d: Deal) => {
     const id = `deal-${d.game.id}`;
     if (cartIds.has(id)) removeFromCart(id);
-    else addToCart(id, d.game.name, d.salePrice);
+    else addToCart(id, d.game.title, d.salePrice);
   };
 
   const spotInCart = cartIds.has(`deal-${spotlight.game.id}`);

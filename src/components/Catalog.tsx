@@ -170,7 +170,7 @@ export default function Catalog({ games, loading, cartIds, addToCart, removeFrom
     e.stopPropagation();
     const id = `game-${g.id}`;
     if (cartIds.has(id)) removeFromCart(id);
-    else addToCart(id, g.name, g.price);
+    else addToCart(id, g.title, g.price);
   };
 
   // ── ссылка на игру: открываем её сразу и прокручиваем к ней ──
