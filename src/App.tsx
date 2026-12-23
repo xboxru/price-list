@@ -11,6 +11,7 @@ import Footer from "./components/Footer";
 import Header from "./components/Header";
 import HowToOrder from "./components/HowToOrder";
 import Reviews from "./components/Reviews";
+import Sales from "./components/Sales";
 import Marquee from "./components/Marquee";
 import Navbar from "./components/Navbar";
 import NotFound from "./components/NotFound";
@@ -21,8 +22,8 @@ import { ScrollTop, Toast } from "./components/Overlays";
 import { useCopyToast } from "./hooks/useCopyToast";
 import { Deal, Game, fallbackGames, fetchGames, parsePrice, resolveDeals } from "./lib/games";
 
-type PageId = "games" | "subs" | "cards" | "collections" | "reviews";
-const PAGES: PageId[] = ["games", "subs", "cards", "collections", "reviews"];
+type PageId = "games" | "subs" | "cards" | "collections" | "reviews" | "sales";
+const PAGES: PageId[] = ["games", "subs", "cards", "collections", "reviews", "sales"];
 
 /**
  * Путь из адреса: «#/collections» → collections, «#/games?game=123» → games.
@@ -260,6 +261,8 @@ export default function App() {
           <Collections games={games} cartIds={cartIds} addToCart={addToCart} openCart={openCart} />
         ) : page === "reviews" ? (
           <Reviews />
+        ) : page === "sales" ? (
+          <Sales cartIds={cartIds} addToCart={addToCart} openCart={openCart} />
         ) : page === "cards" ? (
           <GiftCards cartIds={cartIds} addToCart={addToCart} openCart={openCart} />
         ) : (

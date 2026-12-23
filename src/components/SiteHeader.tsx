@@ -14,6 +14,7 @@ import {
   Send,
   ShoppingBag,
   ShoppingCart,
+  Tag,
   X,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -21,7 +22,7 @@ import { createPortal } from "react-dom";
 import { TG_CHANNEL, TG_PM } from "../lib/games";
 import { MenuContact } from "./Navbar";
 
-type Page = "games" | "subs" | "cards" | "collections" | "reviews";
+type Page = "games" | "subs" | "cards" | "collections" | "reviews" | "sales";
 
 interface SiteHeaderProps {
   page: Page;
@@ -161,9 +162,9 @@ export default function SiteHeader({
   // Переход в раздел страницы и прокрутка к блоку внутри него
   const goPage = (p: Page, anchor?: string) => {
     setPage(p);
-    // «Подборки», «Подписки» и «Отзывы» прокручивают к заголовку раздела, «Игры Xbox» — к началу страницы
+    // «Подборки», «Подписки», «Распродажа» и «Отзывы» прокручивают к заголовку раздела, «Игры Xbox» — к началу страницы
     const target =
-      anchor ?? (p === "collections" ? "collections" : p === "subs" ? "subs" : p === "cards" ? "cards" : p === "reviews" ? "reviews" : undefined);
+      anchor ?? (p === "collections" ? "collections" : p === "subs" ? "subs" : p === "cards" ? "cards" : p === "reviews" ? "reviews" : p === "sales" ? "sales" : undefined);
     window.setTimeout(
       () => (target ? scrollToId(target) : window.scrollTo({ top: 0, behavior: "smooth" })),
       80
@@ -180,6 +181,7 @@ export default function SiteHeader({
     { label: "Игры Xbox", icon: Gamepad2, active: page === "games", onClick: () => goPage("games") },
     { label: "Подборки", icon: LayoutGrid, active: page === "collections", onClick: () => goPage("collections") },
     { label: "Скидки недели", icon: Flame, active: false, onClick: () => goPage("games", "deals") },
+    { label: "Распродажа", icon: Tag, active: page === "sales", onClick: () => goPage("sales") },
     { label: "Подписки", icon: Layers3, active: page === "subs", onClick: () => goPage("subs") },
     { label: "Карты пополнения", icon: CreditCard, active: page === "cards", onClick: () => goPage("cards") },
     { label: "Отзывы", icon: Quote, active: page === "reviews", onClick: () => goPage("reviews") },
@@ -417,6 +419,10 @@ export default function SiteHeader({
                     <button className="menu-link" onClick={fromMenu(() => goPage("games", "deals"))}>
                       <Flame size={20} />
                       Скидки недели
+                    </button>
+                    <button className={`menu-link ${page === "sales" ? "active" : ""}`} onClick={fromMenu(() => goPage("sales"))}>
+                      <Tag size={20} />
+                      Распродажа
                     </button>
                     <button className={`menu-link ${page === "subs" ? "active" : ""}`} onClick={fromMenu(() => goPage("subs"))}>
                       <Layers3 size={20} />

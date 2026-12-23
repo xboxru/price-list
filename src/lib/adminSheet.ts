@@ -1,7 +1,8 @@
-import { SHEET_ID, API_KEY } from "./games.ts";
+import { SHEET_ID, API_KEY, detectPlatforms, displayTitle, formatPrice, normalize, parsePlatforms } from "./games.ts";
 import type { AuthorCollectionDef, PickEntry } from "./authorCollections.ts";
 import type { SlideDef } from "./slider.ts";
 import type { Review } from "./reviews.ts";
+import type { SaleItem } from "./sales.ts";
 
 /**
  * «Админка» в Google Таблице.
@@ -52,6 +53,15 @@ import type { Review } from "./reviews.ts";
  *    Если листа «Карты» нет, цены карт берутся из листа «Подписки» с теми же ID.
  *    Карта, для которой цены нет в таблице (или таблица недоступна), на сайте не показывается.
  *
+ *  Лист «Распродажи»  (раздел «Распродажа» на сайте)
+ *    A: Игра          — название игры
+ *    B: Цена          — цена в рублях (можно с пробелами и значком ₽)
+ *    C: Картинка      — необязательно: прямая ссылка на картинку (http/https).
+ *                       Если пусто, обложка подбирается автоматически по названию
+ *    D: Платформы     — необязательно: через запятую, например «Xbox One, PC».
+ *                       Если пусто, платформы определяются из названия игры
+ *    Строки идут сверху вниз в порядке строк. Строка без названия или без цены не показывается.
+ *
  * Если листа нет или он пуст, сайт использует список из authorCollections.ts.
  * Таблица должна быть доступна по ссылке («Все, у кого есть ссылка — просмотр»),
  * как и лист с прайсом.
@@ -65,6 +75,7 @@ export const SUBSCRIPTIONS_TAB = "Подписки";
 export const CARDS_TAB = "Карты";
 export const SLIDER_TAB = "Слайдер";
 export const REVIEWS_TAB = "Отзывы";
+export const SALES_TAB = "Распродажи";
 
 type Rows = string[][];
 
@@ -223,4 +234,36 @@ export function parseReviewRows(rows: Rows): Review[] {
 export async function fetchReviews(init?: RequestInit): Promise<Review[] | null> {
   const rows = await fetchTab(REVIEWS_TAB, "A:D", init);
   return rows ? parseReviewRows(rows) : null;
+}
+
+export function parseSaleRows(rows: Rows): SaleItem[] {
+  const out: SaleItem[] = [];
+  const seen = new Set<string>();
+  rows.forEach((row, index) => {
+    const [name, priceRaw, coverRaw, platformsRaw] = [0, 1, 2, 3].map((i) => cell(row, i));
+    if (!name) return;
+    if (index === 0 && /^(назван|игр)/i.test(name) && /цен/i.test(priceRaw)) return; // строка-заголовок
+    const priceValue = parsePrice(priceRaw);
+    if (!priceValue) return; // строка без цены не показывается
+    const title = displayTitle(name);
+    const id = `sale-${normalize(title)}`;
+    if (seen.has(id)) return;
+    seen.add(id);
+    const sheetPlatforms = parsePlatforms(platformsRaw);
+    out.push({
+      id,
+      title,
+      price: formatPrice(priceValue),
+      priceValue,
+      cover: /^https?:\/\//i.test(coverRaw) ? coverRaw : null,
+      platforms: sheetPlatforms.length ? sheetPlatforms : detectPlatforms(name),
+    });
+  });
+  return out;
+}
+
+/** Распродажа из листа «Распродажи»; null, если листа нет или таблица недоступна */
+export async function fetchSales(init?: RequestInit): Promise<SaleItem[] | null> {
+  const rows = await fetchTab(SALES_TAB, "A:D", init);
+  return rows ? parseSaleRows(rows) : null;
 }

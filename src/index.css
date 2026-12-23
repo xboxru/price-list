@@ -3649,7 +3649,8 @@ button.row-cover:hover { transform: scale(1.12); border-color: var(--accent); }
   z-index: 60;
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 0;
+  justify-content: space-between;
   overflow-x: auto;
   scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
@@ -3667,12 +3668,12 @@ button.row-cover:hover { transform: scale(1.12); border-color: var(--accent); }
   flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  padding: 15px 14px;
+  gap: 6px;
+  padding: 15px clamp(8px, 0.9vw, 14px);
   background: none;
   border: 0;
   white-space: nowrap;
-  font-size: 14.5px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--muted);
   transition: color 0.2s;
@@ -3690,12 +3691,17 @@ button.row-cover:hover { transform: scale(1.12); border-color: var(--accent); }
 .hdr-tab.active::after {
   content: "";
   position: absolute;
-  left: 14px;
-  right: 14px;
+  left: 10px;
+  right: 10px;
   bottom: -1px;
   height: 2px;
   border-radius: 2px;
   background: var(--accent);
+}
+/* на узком десктопе прячем иконки и сжимаем вкладки, чтобы все 8 влезли в одну строку */
+@media (min-width: 901px) and (max-width: 1080px) {
+  .hdr-tab { gap: 0; padding: 15px 6px; font-size: 13.5px; }
+  .hdr-tab-icon { display: none; }
 }
 /* отступ между шапкой и слайдером (.hdr и .slider стоят рядом внутри .shell) */
 .hdr ~ .slider { margin-top: 12px; }
