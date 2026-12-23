@@ -32,6 +32,7 @@ interface CatalogProps {
   openCart: () => void;
   /** Показать всплывающее сообщение (например, «Ссылка скопирована») */
   onCopy?: (text: string, message?: string) => void;
+  searchQuery?: string;
 }
 
 const lightNorm = (s: string) => s.toLowerCase().replace(/ё/g, "е");
@@ -105,8 +106,12 @@ function ContactDropdown() {
   );
 }
 
-export default function Catalog({ games, loading, cartIds, addToCart, removeFromCart, openCart, onCopy }: CatalogProps) {
-  const [query, setQuery] = useState("");
+export default function Catalog({ games, loading, cartIds, addToCart, removeFromCart, openCart, onCopy, searchQuery }: CatalogProps) {
+  const [query, setQuery] = useState(searchQuery ?? "");
+
+  useEffect(() => {
+    if (searchQuery !== undefined) setQuery(searchQuery);
+  }, [searchQuery]);
   const [sort, setSort] = useState<SortMode>("none");
   const [visible, setVisible] = useState(CHUNK);
   // игра из ссылки (#/games?game=123) — её подсвечиваем и прокручиваем к ней

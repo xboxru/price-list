@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useCountdown } from "../hooks/useCountdown";
 import { CoverView } from "./CoverImage";
 import { useGameCover } from "../hooks/useGameCover";
-import { Deal, formatPrice, isoWeek, platformShortLabel } from "../lib/games";
+import { Deal, formatPrice, isoWeek, normalize, platformShortLabel } from "../lib/games";
 
 interface DealsProps {
   deals: Deal[];
@@ -12,6 +12,7 @@ interface DealsProps {
   addToCart: (id: string, name: string, price: string) => void;
   removeFromCart: (id: string) => void;
   openCart: () => void;
+  searchQuery?: string;
 }
 
 const ease = [0.2, 0.7, 0.2, 1] as const;
@@ -72,7 +73,7 @@ function Platforms({ platforms, className = "" }: { platforms: string[]; classNa
   );
 }
 
-export default function Deals({ deals, cartIds, addToCart, removeFromCart, openCart }: DealsProps) {
+export default function Deals({ deals, cartIds, addToCart, removeFromCart, openCart, searchQuery }: DealsProps) {
   const cd = useCountdown();
   const [zoomed, setZoomed] = useState<ZoomTarget | null>(null);
 
@@ -85,16 +86,22 @@ export default function Deals({ deals, cartIds, addToCart, removeFromCart, openC
     return () => window.removeEventListener("keydown", onKey);
   }, [zoomed]);
 
+  const filteredDeals = useMemo(() => {
+    const q = normalize(searchQuery ?? "");
+    if (!q) return deals;
+    return deals.filter((d) => normalize(d.game.title).includes(q) || normalize(d.game.name).includes(q));
+  }, [deals, searchQuery]);
+
   const { spotlight, cards, maxDiscount } = useMemo(() => {
-    if (deals.length === 0) return { spotlight: undefined, cards: [], maxDiscount: 0 };
-    const idx = isoWeek() % deals.length;
-    const spot = deals[idx];
+    if (filteredDeals.length === 0) return { spotlight: undefined, cards: [], maxDiscount: 0 };
+    const idx = isoWeek() % filteredDeals.length;
+    const spot = filteredDeals[idx];
     return {
       spotlight: spot,
-      cards: deals.filter((d) => d !== spot),
-      maxDiscount: Math.round(Math.max(...deals.map((d) => d.discount)) * 100),
+      cards: filteredDeals.filter((d) => d !== spot),
+      maxDiscount: Math.round(Math.max(...filteredDeals.map((d) => d.discount)) * 100),
     };
-  }, [deals]);
+  }, [filteredDeals]);
 
   if (!spotlight) return null;
 

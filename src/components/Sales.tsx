@@ -102,16 +102,23 @@ export default function Sales({
   addToCart,
   removeFromCart,
   openCart,
+  searchQuery,
 }: {
   cartIds: Set<string>;
   addToCart: (id: string, name: string, price: string) => void;
   removeFromCart: (id: string) => void;
   openCart: () => void;
+  searchQuery?: string;
 }) {
   // Распродажа из листа «Распродажи» Google Таблицы; null — ещё грузится или таблица недоступна
   const [items, setItems] = useState<SaleItem[] | null>(null);
   const [visible, setVisible] = useState(CHUNK);
   const [zoomed, setZoomed] = useState<{ src: string; name: string } | null>(null);
+  const [query, setQuery] = useState(searchQuery ?? "");
+
+  useEffect(() => {
+    if (searchQuery !== undefined) setQuery(searchQuery);
+  }, [searchQuery]);
 
   useEffect(() => {
     if (!zoomed) return;
@@ -121,6 +128,17 @@ export default function Sales({
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [zoomed]);
+
+  // синхронизация с глобальным поиском (шапка)
+  useEffect(() => {
+    const handler = (event: Event) => {
+      const custom = event as CustomEvent<string>;
+      setQuery(custom.detail ?? "");
+      setVisible(CHUNK);
+    };
+    window.addEventListener("catalog-search", handler as EventListener);
+    return () => window.removeEventListener("catalog-search", handler as EventListener);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -132,18 +150,25 @@ export default function Sales({
     };
   }, []);
 
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase().replace(/ё/g, "е");
+    const list = items ?? [];
+    if (!q) return list;
+    return list.filter((it) => it.title.toLowerCase().replace(/ё/g, "е").includes(q));
+  }, [items, query]);
+
   useEffect(() => {
     setVisible(CHUNK);
-  }, [items?.length]);
+  }, [filtered.length]);
 
   const chunks = useMemo(() => {
     const out: SaleItem[][] = [];
-    const list = (items ?? []).slice(0, visible);
+    const list = filtered.slice(0, visible);
     for (let i = 0; i < list.length; i += CHUNK) out.push(list.slice(i, i + CHUNK));
     return out;
-  }, [items, visible]);
+  }, [filtered, visible]);
 
-  const total = items?.length ?? 0;
+  const total = filtered.length;
   const shown = Math.min(visible, total);
 
   return (

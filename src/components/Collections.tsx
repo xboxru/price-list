@@ -8,7 +8,7 @@ import {
 } from "../lib/authorCollections";
 import { fetchAuthorDefs } from "../lib/adminSheet";
 import { useGameCover } from "../hooks/useGameCover";
-import { platformShortLabel, type Game } from "../lib/games";
+import { normalize, platformShortLabel, type Game } from "../lib/games";
 import { CoverView } from "./CoverImage";
 
 interface CardProps {
@@ -78,11 +78,12 @@ interface CollectionsProps {
   cartIds: Set<string>;
   addToCart: (id: string, name: string, price: string) => void;
   openCart: () => void;
+  searchQuery?: string;
 }
 
 const DAILY = "daily";
 
-export default function Collections({ games, cartIds, addToCart, openCart }: CollectionsProps) {
+export default function Collections({ games, cartIds, addToCart, openCart, searchQuery }: CollectionsProps) {
   const daily = useMemo(() => resolveCollection(games), [games]);
   // Подборки из листа «Подборки» в Google Таблице; если листа нет — список из кода
   const [defs, setDefs] = useState<AuthorCollectionDef[] | null>(null);
@@ -104,6 +105,8 @@ export default function Collections({ games, cartIds, addToCart, openCart }: Col
 
   const current = authors.find((c) => c.id === active);
   const cards = current ? current.cards : daily;
+  const q = normalize(searchQuery ?? "");
+  const visibleCards = q ? cards.filter((c) => normalize(c.title).includes(q)) : cards;
 
   return (
     <section className="collections-section" id="collections">
@@ -162,7 +165,7 @@ export default function Collections({ games, cartIds, addToCart, openCart }: Col
         {cards.length === 0 && (
           <p className="collections-intro">Подборка загружается…</p>
         )}
-        {cards.map((item, index) => (
+        {visibleCards.map((item, index) => (
           <CollectionItem
             key={`${current?.id ?? DAILY}-${item.id}`}
             item={item}

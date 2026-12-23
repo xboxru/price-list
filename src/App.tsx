@@ -85,6 +85,7 @@ export default function App() {
     };
   }, []);
   const [cart, setCart] = useState<CartItem[]>([]);
+  const [searchQuery, setSearchQuery] = useState("");
   const [cartOpenSignal, setCartOpenSignal] = useState(0);
   // Вид прайса: «grid» — плитка (по умолчанию на телефоне и десктопе),
   // «list» — один в ряд. Выбор запоминается, чтобы не переключать при каждом входе.
@@ -162,16 +163,25 @@ export default function App() {
   }, []);
 
   const openSearch = useCallback((query: string) => {
-    setPage("games");
-    window.setTimeout(() => {
-      window.dispatchEvent(new CustomEvent("catalog-search", { detail: query }));
-      const input = document.getElementById("catalogSearch") as HTMLInputElement | null;
-      if (input) {
-        input.scrollIntoView({ behavior: "smooth", block: "center" });
-        window.setTimeout(() => input.focus(), 250);
+    const q = query.trim();
+    setSearchQuery(q);
+    if (q) {
+      // Поиск работает на всех страницах со списками игр; вне них открываем главный прайс
+      if (page !== "games" && page !== "sales" && page !== "collections") {
+        setPage("games");
       }
-    }, 80);
-  }, []);
+      window.setTimeout(() => {
+        window.dispatchEvent(new CustomEvent("catalog-search", { detail: q }));
+        const input = document.getElementById("catalogSearch") as HTMLInputElement | null;
+        if (input) {
+          input.scrollIntoView({ behavior: "smooth", block: "center" });
+          window.setTimeout(() => input.focus(), 250);
+        }
+      }, 80);
+    } else {
+      window.dispatchEvent(new CustomEvent("catalog-search", { detail: "" }));
+    }
+  }, [page]);
 
   return (
     <MotionConfig reducedMotion="user">
@@ -250,19 +260,19 @@ export default function App() {
             )}
 
             {!loading && deals.length > 0 && (
-              <Deals deals={deals} cartIds={cartIds} addToCart={addToCart} removeFromCart={removeFromCart} openCart={openCart} />
+              <Deals deals={deals} cartIds={cartIds} addToCart={addToCart} removeFromCart={removeFromCart} openCart={openCart} searchQuery={searchQuery} />
             )}
 
             <Marquee />
 
-            <Catalog games={games} loading={loading} cartIds={cartIds} addToCart={addToCart} removeFromCart={removeFromCart} openCart={openCart} onCopy={copy} />
+            <Catalog games={games} loading={loading} cartIds={cartIds} addToCart={addToCart} removeFromCart={removeFromCart} openCart={openCart} onCopy={copy} searchQuery={searchQuery} />
           </>
         ) : page === "collections" ? (
-          <Collections games={games} cartIds={cartIds} addToCart={addToCart} openCart={openCart} />
+                      <Collections games={games} cartIds={cartIds} addToCart={addToCart} openCart={openCart} searchQuery={searchQuery} />
         ) : page === "reviews" ? (
           <Reviews />
         ) : page === "sales" ? (
-          <Sales cartIds={cartIds} addToCart={addToCart} removeFromCart={removeFromCart} openCart={openCart} />
+          <Sales cartIds={cartIds} addToCart={addToCart} removeFromCart={removeFromCart} openCart={openCart} searchQuery={searchQuery} />
         ) : page === "cards" ? (
           <GiftCards cartIds={cartIds} addToCart={addToCart} openCart={openCart} />
         ) : (
