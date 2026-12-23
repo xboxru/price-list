@@ -33,6 +33,8 @@ interface CatalogProps {
   /** Показать всплывающее сообщение (например, «Ссылка скопирована») */
   onCopy?: (text: string, message?: string) => void;
   searchQuery?: string;
+  /** Обновить глобальный поисковый запрос (поиск «везде») */
+  onSearchQueryChange?: (q: string) => void;
 }
 
 const lightNorm = (s: string) => s.toLowerCase().replace(/ё/g, "е");
@@ -106,12 +108,9 @@ function ContactDropdown() {
   );
 }
 
-export default function Catalog({ games, loading, cartIds, addToCart, removeFromCart, openCart, onCopy, searchQuery }: CatalogProps) {
-  const [query, setQuery] = useState(searchQuery ?? "");
-
-  useEffect(() => {
-    if (searchQuery !== undefined) setQuery(searchQuery);
-  }, [searchQuery]);
+export default function Catalog({ games, loading, cartIds, addToCart, removeFromCart, openCart, onCopy, searchQuery, onSearchQueryChange }: CatalogProps) {
+  // Поиск управляется глобальным searchQuery (App); локального черновика больше нет.
+  const query = searchQuery ?? "";
   const [sort, setSort] = useState<SortMode>("none");
   const [visible, setVisible] = useState(CHUNK);
   // игра из ссылки (#/games?game=123) — её подсвечиваем и прокручиваем к ней
@@ -129,25 +128,26 @@ export default function Catalog({ games, loading, cartIds, addToCart, removeFrom
     return () => window.removeEventListener("keydown", onKey);
   }, [zoomed]);
 
+  // Событие catalog-search (шапка) обновляет глобальный запрос.
   useEffect(() => {
     const handler = (event: Event) => {
       const custom = event as CustomEvent<string>;
-      setQuery(custom.detail ?? "");
+      onSearchQueryChange?.(custom.detail ?? "");
       setVisible(CHUNK);
     };
     window.addEventListener("catalog-search", handler as EventListener);
     return () => window.removeEventListener("catalog-search", handler as EventListener);
-  }, []);
+  }, [onSearchQueryChange]);
 
   const filtered = useMemo(() => {
-    const q = normalize(query);
+    const q = normalize(searchQuery ?? "");
     let list = q ? games.filter((g) => g.search.includes(q)) : games.slice();
     if (sort === "asc") list.sort((a, b) => a.priceValue - b.priceValue);
     else if (sort === "desc") list.sort((b, a) => a.priceValue - b.priceValue);
     return list;
-  }, [games, query, sort]);
+  }, [games, searchQuery, sort]);
 
-  useEffect(() => { setVisible(CHUNK); }, [query, sort, games.length]);
+  useEffect(() => { setVisible(CHUNK); }, [searchQuery, sort, games.length]);
 
   const chunks = useMemo(() => {
     const out: Game[][] = [];
@@ -183,7 +183,7 @@ export default function Catalog({ games, loading, cartIds, addToCart, removeFrom
     const openShared = (id: number) => {
       const game = games.find((g) => g.id === id);
       if (!game) return;
-      setQuery(game.title);
+      onSearchQueryChange?.(game.title);
       setSort("none");
       setVisible(CHUNK);
       setSharedId(id);
@@ -194,7 +194,7 @@ export default function Catalog({ games, loading, cartIds, addToCart, removeFrom
       else {
         // ушли на обычную ссылку без игры — снимаем поиск и подсветку
         setSharedId(null);
-        setQuery("");
+        onSearchQueryChange?.("");
       }
     };
     const id = gameIdFromHash();
@@ -243,7 +243,7 @@ export default function Catalog({ games, loading, cartIds, addToCart, removeFrom
 
   const cycleSort = () => setSort((s) => (s === "none" ? "asc" : s === "asc" ? "desc" : "none"));
 
-  const searching = normalize(query).length > 0;
+  const searching = normalize(searchQuery ?? "").length > 0;
   const shown = Math.min(visible, filtered.length);
 
   return (
@@ -277,7 +277,10 @@ export default function Catalog({ games, loading, cartIds, addToCart, removeFrom
             type="text"
             placeholder="Найти игру"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => {
+              const v = e.target.value;
+              onSearchQueryChange?.(v);
+            }}
             autoCapitalize="none"
             autoComplete="off"
             autoCorrect="off"
@@ -285,7 +288,7 @@ export default function Catalog({ games, loading, cartIds, addToCart, removeFrom
             aria-label="Поиск игры"
           />
           {query && (
-            <button className="search-clear" onClick={() => setQuery("")} aria-label="Очистить поиск">
+            <button className="search-clear" onClick={() => { onSearchQueryChange?.(""); }} aria-label="Очистить поиск">
               <X size={15} />
             </button>
           )}
@@ -401,7 +404,7 @@ export default function Catalog({ games, loading, cartIds, addToCart, removeFrom
                         className={`row-name-text ${expandedNames.has(g.id) ? "expanded" : ""}`}
                         onClick={(e) => toggleName(g.id, e)}
                       >
-                        <Highlighted name={g.title} query={searching ? query.trim() : ""} />
+                        <Highlighted name={g.title} query={searching ? (searchQuery ?? "").trim() : ""} />
                       </span>
                     </span>
                     {g.platforms.length > 0 && (

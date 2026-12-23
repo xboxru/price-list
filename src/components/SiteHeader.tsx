@@ -28,6 +28,7 @@ interface SiteHeaderProps {
   page: Page;
   setPage: (page: Page) => void;
   onSearch: (query: string) => void;
+  searchQuery?: string;
   total: number;
   cartCount: number;
   cartTotal: number;
@@ -119,6 +120,7 @@ export default function SiteHeader({
   page,
   setPage,
   onSearch,
+  searchQuery,
   total,
   cartCount,
   cartTotal,
@@ -127,17 +129,21 @@ export default function SiteHeader({
   onToggleView,
 }: SiteHeaderProps) {
   const [query, setQuery] = useState("");
+  useEffect(() => {
+    if (searchQuery !== undefined) setQuery(searchQuery);
+  }, [searchQuery]);
   const submit = () => onSearch(query.trim());
   const searchInputRef = useRef<HTMLInputElement>(null);
 
-  /** Сбрасываем фильтр каталога, не прокручивая страницу */
-  const resetCatalogSearch = () =>
-    window.dispatchEvent(new CustomEvent("catalog-search", { detail: "" }));
-
   const clearQuery = () => {
     setQuery("");
-    resetCatalogSearch();
+    onSearch("");
     searchInputRef.current?.focus();
+  };
+
+  const handleQueryChange = (value: string) => {
+    setQuery(value);
+    if (value.trim() === "") onSearch("");
   };
 
   // Прокрутка: на десктопе шапка липкая, поэтому при скролле прячем инфо-строку
@@ -148,11 +154,19 @@ export default function SiteHeader({
   // Поиск на телефоне: иконка открывает панель, которая выезжает слева
   const [searchOpen, setSearchOpen] = useState(false);
   const [mobileQuery, setMobileQuery] = useState("");
+  useEffect(() => {
+    if (searchQuery !== undefined) setMobileQuery(searchQuery);
+  }, [searchQuery]);
   const mobileInputRef = useRef<HTMLInputElement>(null);
   const clearMobileQuery = () => {
     setMobileQuery("");
-    resetCatalogSearch();
+    onSearch("");
     mobileInputRef.current?.focus();
+  };
+
+  const handleMobileQueryChange = (value: string) => {
+    setMobileQuery(value);
+    if (value.trim() === "") onSearch("");
   };
   const submitMobile = () => {
     onSearch(mobileQuery.trim());
@@ -245,7 +259,7 @@ export default function SiteHeader({
             aria-label="Поиск по прайсу"
             value={query}
             ref={searchInputRef}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => handleQueryChange(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && submit()}
           />
           {query && (
@@ -347,7 +361,7 @@ export default function SiteHeader({
                     placeholder="Поиск"
                     value={mobileQuery}
                     ref={mobileInputRef}
-                    onChange={(e) => setMobileQuery(e.target.value)}
+                    onChange={(e) => handleMobileQueryChange(e.target.value)}
                     onKeyDown={(e) => {
                       if (e.key === "Enter") submitMobile();
                       if (e.key === "Escape") setSearchOpen(false);

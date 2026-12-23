@@ -114,11 +114,8 @@ export default function Sales({
   const [items, setItems] = useState<SaleItem[] | null>(null);
   const [visible, setVisible] = useState(CHUNK);
   const [zoomed, setZoomed] = useState<{ src: string; name: string } | null>(null);
-  const [query, setQuery] = useState(searchQuery ?? "");
-
-  useEffect(() => {
-    if (searchQuery !== undefined) setQuery(searchQuery);
-  }, [searchQuery]);
+  // Поиск управляется глобальным searchQuery (App), чтобы не оставался «зависшим» запрос.
+  const query = searchQuery ?? "";
 
   useEffect(() => {
     if (!zoomed) return;
@@ -129,16 +126,10 @@ export default function Sales({
     return () => window.removeEventListener("keydown", onKey);
   }, [zoomed]);
 
-  // синхронизация с глобальным поиском (шапка)
+  // При изменении глобального запроса сбрасываем пагинацию.
   useEffect(() => {
-    const handler = (event: Event) => {
-      const custom = event as CustomEvent<string>;
-      setQuery(custom.detail ?? "");
-      setVisible(CHUNK);
-    };
-    window.addEventListener("catalog-search", handler as EventListener);
-    return () => window.removeEventListener("catalog-search", handler as EventListener);
-  }, []);
+    setVisible(CHUNK);
+  }, [searchQuery]);
 
   useEffect(() => {
     let cancelled = false;
@@ -155,7 +146,7 @@ export default function Sales({
     const list = items ?? [];
     if (!q) return list;
     return list.filter((it) => it.title.toLowerCase().replace(/ё/g, "е").includes(q));
-  }, [items, query]);
+  }, [items, searchQuery]);
 
   useEffect(() => {
     setVisible(CHUNK);

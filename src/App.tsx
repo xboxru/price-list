@@ -195,6 +195,7 @@ export default function App() {
               page={page}
               setPage={setPage}
               onSearch={openSearch}
+              searchQuery={searchQuery}
               total={games.length}
               cartCount={cart.length}
               cartTotal={cartTotal}
@@ -265,7 +266,7 @@ export default function App() {
 
             <Marquee />
 
-            <Catalog games={games} loading={loading} cartIds={cartIds} addToCart={addToCart} removeFromCart={removeFromCart} openCart={openCart} onCopy={copy} searchQuery={searchQuery} />
+            <Catalog games={games} loading={loading} cartIds={cartIds} addToCart={addToCart} removeFromCart={removeFromCart} openCart={openCart} onCopy={copy} searchQuery={searchQuery} onSearchQueryChange={setSearchQuery} />
           </>
         ) : page === "collections" ? (
                       <Collections games={games} cartIds={cartIds} addToCart={addToCart} openCart={openCart} searchQuery={searchQuery} />
