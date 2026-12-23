@@ -1,4 +1,4 @@
-import { motion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import { ChevronDown, Plus, ShoppingCart, Tag } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { fetchSales } from "../lib/adminSheet";
@@ -14,27 +14,40 @@ function SaleRow({
   index,
   inCart,
   addToCart,
+  removeFromCart,
   openCart,
+  onZoom,
 }: {
   item: SaleItem;
   index: number;
   inCart: boolean;
   addToCart: (id: string, name: string, price: string) => void;
+  removeFromCart: (id: string) => void;
   openCart: () => void;
+  onZoom: (src: string, name: string) => void;
 }) {
   const { src } = useGameCover(item.title, item.cover ?? undefined);
 
   return (
     <div
       className={`row ${inCart ? "in-cart-row" : ""}`}
-      onClick={() => (inCart ? openCart() : addToCart(item.id, item.title, item.price))}
-      title={inCart ? "Открыть корзину" : "Добавить в корзину"}
+      onClick={() => (inCart ? removeFromCart(item.id) : addToCart(item.id, item.title, item.price))}
+      title={inCart ? "Убрать из корзины" : "Добавить в корзину"}
     >
       <span className="row-idx">{String(index + 1).padStart(4, "0")}</span>
       {src ? (
-        <span className="row-cover">
+        <button
+          type="button"
+          className="row-cover"
+          onClick={(e) => {
+            e.stopPropagation();
+            onZoom(src, item.title);
+          }}
+          title="Увеличить обложку"
+          aria-label={`Увеличить обложку: ${item.title}`}
+        >
           <img src={src} alt="" loading="lazy" />
-        </span>
+        </button>
       ) : (
         <span className="row-cover row-cover-empty" aria-hidden="true">
           <span className="row-cover-initial">{item.title.trim().charAt(0).toUpperCase()}</span>
@@ -87,15 +100,27 @@ function SaleRow({
 export default function Sales({
   cartIds,
   addToCart,
+  removeFromCart,
   openCart,
 }: {
   cartIds: Set<string>;
   addToCart: (id: string, name: string, price: string) => void;
+  removeFromCart: (id: string) => void;
   openCart: () => void;
 }) {
   // Распродажа из листа «Распродажи» Google Таблицы; null — ещё грузится или таблица недоступна
   const [items, setItems] = useState<SaleItem[] | null>(null);
   const [visible, setVisible] = useState(CHUNK);
+  const [zoomed, setZoomed] = useState<{ src: string; name: string } | null>(null);
+
+  useEffect(() => {
+    if (!zoomed) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setZoomed(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [zoomed]);
 
   useEffect(() => {
     let cancelled = false;
@@ -174,13 +199,41 @@ export default function Sales({
                   index={ci * CHUNK + ri}
                   inCart={cartIds.has(item.id)}
                   addToCart={addToCart}
+                  removeFromCart={removeFromCart}
                   openCart={openCart}
+                  onZoom={(src, name) => setZoomed({ src, name })}
                 />
               ))}
             </motion.div>
           ))}
         </div>
       )}
+
+      <AnimatePresence>
+        {zoomed && (
+          <motion.div
+            className="cover-zoom"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.18 }}
+            onClick={() => setZoomed(null)}
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Обложка: ${zoomed.name}`}
+          >
+            <motion.div
+              className="cover-zoom-card"
+              initial={{ scale: 0.9, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.94, opacity: 0 }}
+              transition={{ duration: 0.2, ease }}
+            >
+              <img src={zoomed.src} alt={zoomed.name} />
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {items !== null && total > 0 && (
         <div className="list-more">

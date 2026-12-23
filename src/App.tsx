@@ -262,7 +262,7 @@ export default function App() {
         ) : page === "reviews" ? (
           <Reviews />
         ) : page === "sales" ? (
-          <Sales cartIds={cartIds} addToCart={addToCart} openCart={openCart} />
+          <Sales cartIds={cartIds} addToCart={addToCart} removeFromCart={removeFromCart} openCart={openCart} />
         ) : page === "cards" ? (
           <GiftCards cartIds={cartIds} addToCart={addToCart} openCart={openCart} />
         ) : (
