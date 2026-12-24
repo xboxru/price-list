@@ -12,7 +12,9 @@ import Header from "./components/Header";
 import HowToOrder from "./components/HowToOrder";
 import Reviews from "./components/Reviews";
 import Sales from "./components/Sales";
+import Wanted from "./components/Wanted";
 import SalesCarousel from "./components/SalesCarousel";
+import MostWanted from "./components/MostWanted";
 import Marquee from "./components/Marquee";
 import Navbar from "./components/Navbar";
 import NotFound from "./components/NotFound";
@@ -23,11 +25,11 @@ import Subscriptions from "./components/Subscriptions";
 import { ScrollTop, Toast } from "./components/Overlays";
 import { useCopyToast } from "./hooks/useCopyToast";
 import { Deal, Game, fallbackGames, fetchGames, gameIdFromHash, normalize, parsePrice, resolveDeals } from "./lib/games";
-import { fetchAuthorDefs, fetchSales, getCachedSales } from "./lib/adminSheet";
+import { fetchAuthorDefs, fetchSales, fetchWanted, getCachedSales, getCachedWanted } from "./lib/adminSheet";
 import { saleIdFromHash, saleLink, type SaleItem } from "./lib/sales";
 
-type PageId = "games" | "subs" | "cards" | "collections" | "reviews" | "sales";
-const PAGES: PageId[] = ["games", "subs", "cards", "collections", "reviews", "sales"];
+type PageId = "games" | "subs" | "cards" | "collections" | "reviews" | "sales" | "wanted";
+const PAGES: PageId[] = ["games", "subs", "cards", "collections", "reviews", "sales", "wanted"];
 
 /**
  * Путь из адреса: «#/collections» → collections, «#/games?game=123» → games.
@@ -165,6 +167,17 @@ export default function App() {
     };
   }, []);
 
+  const [wanted, setWanted] = useState<SaleItem[] | null>(() => getCachedWanted());
+  useEffect(() => {
+    let cancelled = false;
+    fetchWanted().then((list) => {
+      if (!cancelled) setWanted(list ?? []);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const deals: Deal[] = useMemo(() => resolveDeals(games), [games]);
 
   // ── Корзина ──
@@ -219,6 +232,21 @@ export default function App() {
         80
       );
     }
+  }, []);
+
+  // Переход в раздел «Самые желанные» из блока на главной
+  const openWanted = useCallback(() => {
+    setPageState("wanted");
+    setNotFound(false);
+    setSharedGame(false);
+    setSearchQuery("");
+    setKeepSearchFocus(false);
+    const hash = "#/wanted";
+    if (window.location.hash !== hash) window.history.pushState(null, "", hash);
+    window.setTimeout(
+      () => document.getElementById("wanted")?.scrollIntoView({ behavior: "smooth", block: "start" }),
+      80
+    );
   }, []);
 
   const openSearch = useCallback((query: string) => {
@@ -351,6 +379,16 @@ export default function App() {
               onOpenAll={() => openSale()}
             />
 
+            <MostWanted
+              items={wanted}
+              cartIds={cartIds}
+              addToCart={addToCart}
+              removeFromCart={removeFromCart}
+              openCart={openCart}
+              searchQuery={searchQuery}
+              onOpenAll={() => openWanted()}
+            />
+
             <Marquee />
 
             <Catalog games={games} loading={loading} cartIds={cartIds} addToCart={addToCart} removeFromCart={removeFromCart} openCart={openCart} onCopy={copy} searchQuery={searchQuery} onSearchQueryChange={liveSearchChange} />
@@ -361,6 +399,8 @@ export default function App() {
           <Reviews />
         ) : page === "sales" ? (
           <Sales items={sales} focusId={salesFocus} cartIds={cartIds} addToCart={addToCart} removeFromCart={removeFromCart} openCart={openCart} searchQuery={searchQuery} />
+        ) : page === "wanted" ? (
+          <Wanted items={wanted} cartIds={cartIds} addToCart={addToCart} removeFromCart={removeFromCart} openCart={openCart} searchQuery={searchQuery} />
         ) : page === "cards" ? (
           <GiftCards cartIds={cartIds} addToCart={addToCart} openCart={openCart} />
         ) : (

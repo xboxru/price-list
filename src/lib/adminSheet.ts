@@ -62,6 +62,9 @@ import type { SaleItem } from "./sales.ts";
  *                       Если пусто, платформы определяются из названия игры
  *    Строки идут сверху вниз в порядке строк. Строка без названия или без цены не показывается.
  *
+ *  Лист «Желанные»  (раздел «Самые желанные игры» на главной)
+ *    Тот же формат, что и «Распродажи»: A — игра, B — цена, C — картинка, D — платформы.
+ *
  * Если листа нет или он пуст, сайт использует список из authorCollections.ts.
  * Таблица должна быть доступна по ссылке («Все, у кого есть ссылка — просмотр»),
  * как и лист с прайсом.
@@ -76,6 +79,7 @@ export const CARDS_TAB = "Карты";
 export const SLIDER_TAB = "Слайдер";
 export const REVIEWS_TAB = "Отзывы";
 export const SALES_TAB = "Распродажи";
+export const WANTED_TAB = "Желанные";
 
 type Rows = string[][];
 
@@ -308,4 +312,33 @@ export async function fetchSales(init?: RequestInit): Promise<SaleItem[] | null>
       });
   }
   return salesPending;
+}
+
+// ---------------------------------------------------------------------------
+// Лист «Желанные» — самые желанные игры (тот же формат, что и «Распродажи»)
+// ---------------------------------------------------------------------------
+
+export const parseWantedRows = parseSaleRows;
+
+let wantedCache: SaleItem[] | null = null;
+let wantedPending: Promise<SaleItem[] | null> | null = null;
+
+export function getCachedWanted(): SaleItem[] | null {
+  return wantedCache;
+}
+
+export async function fetchWanted(init?: RequestInit): Promise<SaleItem[] | null> {
+  if (wantedCache) return wantedCache;
+  if (!wantedPending) {
+    wantedPending = fetchTab(WANTED_TAB, "A:D", init)
+      .then((rows) => {
+        const list = rows ? parseWantedRows(rows) : null;
+        if (list) wantedCache = list;
+        return list;
+      })
+      .finally(() => {
+        wantedPending = null;
+      });
+  }
+  return wantedPending;
 }

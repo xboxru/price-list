@@ -22,7 +22,7 @@ import { createPortal } from "react-dom";
 import { TG_CHANNEL, TG_PM } from "../lib/games";
 import { MenuContact } from "./Navbar";
 
-type Page = "games" | "subs" | "cards" | "collections" | "reviews" | "sales";
+type Page = "games" | "subs" | "cards" | "collections" | "reviews" | "sales" | "wanted";
 
 interface SiteHeaderProps {
   page: Page;
