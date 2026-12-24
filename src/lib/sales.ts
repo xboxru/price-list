@@ -9,3 +9,19 @@ export interface SaleItem {
   cover: string | null;
   platforms: string[];
 }
+
+/** Ссылка на игру в распродаже: «#/sales?sale=<id>» */
+export function saleLink(id: string): string {
+  return `#/sales?sale=${encodeURIComponent(id)}`;
+}
+
+/** ID игры из адреса «#/sales?sale=<id>»; иначе null */
+export function saleIdFromHash(hash: string = window.location.hash): string | null {
+  const match = hash.match(/[?&]sale=([^&]+)/);
+  if (!match) return null;
+  try {
+    return decodeURIComponent(match[1]);
+  } catch {
+    return match[1];
+  }
+}

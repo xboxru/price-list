@@ -151,12 +151,33 @@ export function parseCoverRows(rows: Rows): Record<string, string> {
   return out;
 }
 
+// Кэш листа «Подборки»: грузим один раз, чтобы поиск и вкладка «Подборки» показывали список сразу.
+let authorDefsLoaded = false;
+let authorDefsCache: AuthorCollectionDef[] | null = null;
+let authorDefsPending: Promise<AuthorCollectionDef[] | null> | null = null;
+
+/** Уже загруженные авторские подборки; null — ещё не загружены или листа нет */
+export function getCachedAuthorDefs(): AuthorCollectionDef[] | null {
+  return authorDefsLoaded ? authorDefsCache : null;
+}
+
 /** Авторские подборки из листа «Подборки»; null, если листа нет или он пуст */
 export async function fetchAuthorDefs(init?: RequestInit): Promise<AuthorCollectionDef[] | null> {
-  const rows = await fetchTab(COLLECTIONS_TAB, "A:E", init);
-  if (!rows) return null;
-  const defs = parseAuthorRows(rows);
-  return defs.length ? defs : null;
+  if (authorDefsLoaded) return authorDefsCache;
+  if (!authorDefsPending) {
+    authorDefsPending = fetchTab(COLLECTIONS_TAB, "A:E", init)
+      .then((rows) => {
+        if (!rows) return null; // листа нет или таблица недоступна — не кэшируем, попробуем позже
+        const defs = parseAuthorRows(rows);
+        authorDefsCache = defs.length ? defs : null;
+        authorDefsLoaded = true;
+        return authorDefsCache;
+      })
+      .finally(() => {
+        authorDefsPending = null;
+      });
+  }
+  return authorDefsPending;
 }
 
 /** Привязки обложек из листа «Обложки»; null, если листа нет */
@@ -262,8 +283,29 @@ export function parseSaleRows(rows: Rows): SaleItem[] {
   return out;
 }
 
+// Кэш листа «Распродажи»: грузим один раз, чтобы при переходе на вкладку список
+// появлялся сразу, а не после каждого нового запроса к таблице.
+let salesCache: SaleItem[] | null = null;
+let salesPending: Promise<SaleItem[] | null> | null = null;
+
+/** Уже загруженная распродажа; null — ещё не загружена или таблица недоступна */
+export function getCachedSales(): SaleItem[] | null {
+  return salesCache;
+}
+
 /** Распродажа из листа «Распродажи»; null, если листа нет или таблица недоступна */
 export async function fetchSales(init?: RequestInit): Promise<SaleItem[] | null> {
-  const rows = await fetchTab(SALES_TAB, "A:D", init);
-  return rows ? parseSaleRows(rows) : null;
+  if (salesCache) return salesCache;
+  if (!salesPending) {
+    salesPending = fetchTab(SALES_TAB, "A:D", init)
+      .then((rows) => {
+        const list = rows ? parseSaleRows(rows) : null;
+        if (list) salesCache = list;
+        return list;
+      })
+      .finally(() => {
+        salesPending = null;
+      });
+  }
+  return salesPending;
 }

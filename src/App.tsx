@@ -12,15 +12,19 @@ import Header from "./components/Header";
 import HowToOrder from "./components/HowToOrder";
 import Reviews from "./components/Reviews";
 import Sales from "./components/Sales";
+import SalesCarousel from "./components/SalesCarousel";
 import Marquee from "./components/Marquee";
 import Navbar from "./components/Navbar";
 import NotFound from "./components/NotFound";
 import SiteHeader from "./components/SiteHeader";
+import SearchResults from "./components/SearchResults";
 import Slider from "./components/Slider";
 import Subscriptions from "./components/Subscriptions";
 import { ScrollTop, Toast } from "./components/Overlays";
 import { useCopyToast } from "./hooks/useCopyToast";
-import { Deal, Game, fallbackGames, fetchGames, parsePrice, resolveDeals } from "./lib/games";
+import { Deal, Game, fallbackGames, fetchGames, gameIdFromHash, normalize, parsePrice, resolveDeals } from "./lib/games";
+import { fetchAuthorDefs, fetchSales, getCachedSales } from "./lib/adminSheet";
+import { saleIdFromHash, saleLink, type SaleItem } from "./lib/sales";
 
 type PageId = "games" | "subs" | "cards" | "collections" | "reviews" | "sales";
 const PAGES: PageId[] = ["games", "subs", "cards", "collections", "reviews", "sales"];
@@ -64,9 +68,23 @@ export default function App() {
   // после перезагрузки страницы остаёмся на ней, а кнопка «Назад» возвращает на прошлую вкладку
   const [page, setPageState] = useState<PageId>(pageFromHash);
   const [notFound, setNotFound] = useState(isNotFoundHash);
+  // Открыта ссылка на конкретную игру (#/games?game=123) — тогда прайс показывает её, а не общий поиск
+  const [sharedGame, setSharedGame] = useState(() => gameIdFromHash() !== null);
+  // Фокус в поле поиска после ввода в прайсе (чтобы можно было печатать без клика)
+  const [keepSearchFocus, setKeepSearchFocus] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  // Игра в распродаже из ссылки «#/sales?sale=<id>» (клик по ленте на главной)
+  const [salesFocus, setSalesFocus] = useState<string | null>(() =>
+    pageFromHash() === "sales" ? saleIdFromHash() : null
+  );
   const setPage = useCallback((next: PageId) => {
     setPageState(next);
     setNotFound(false);
+    setSharedGame(false);
+    setSalesFocus(null);
+    // Переход в раздел очищает поиск и показывает сам раздел
+    setSearchQuery("");
+    setKeepSearchFocus(false);
     const hash = next === "games" ? "" : `#/${next}`;
     if (window.location.hash !== hash) {
       window.history.pushState(null, "", hash || window.location.pathname + window.location.search);
@@ -76,6 +94,9 @@ export default function App() {
     const onNavigate = () => {
       setPageState(pageFromHash());
       setNotFound(isNotFoundHash());
+      setSharedGame(gameIdFromHash() !== null);
+      setSalesFocus(pageFromHash() === "sales" ? saleIdFromHash() : null);
+      setKeepSearchFocus(false);
     };
     window.addEventListener("popstate", onNavigate);
     window.addEventListener("hashchange", onNavigate);
@@ -85,7 +106,6 @@ export default function App() {
     };
   }, []);
   const [cart, setCart] = useState<CartItem[]>([]);
-  const [searchQuery, setSearchQuery] = useState("");
   const [cartOpenSignal, setCartOpenSignal] = useState(0);
   // Вид прайса: «grid» — плитка (по умолчанию на телефоне и десктопе),
   // «list» — один в ряд. Выбор запоминается, чтобы не переключать при каждом входе.
@@ -131,6 +151,20 @@ export default function App() {
 
   useEffect(() => { load(); }, [load]);
 
+  // Распродажа и подборки грузятся сразу при открытии сайта, параллельно с прайсом,
+  // чтобы вкладка «Распродажа» и общий поиск открывались без ожидания.
+  const [sales, setSales] = useState<SaleItem[] | null>(() => getCachedSales());
+  useEffect(() => {
+    let cancelled = false;
+    fetchSales().then((list) => {
+      if (!cancelled) setSales(list ?? []);
+    });
+    void fetchAuthorDefs();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const deals: Deal[] = useMemo(() => resolveDeals(games), [games]);
 
   // ── Корзина ──
@@ -162,26 +196,56 @@ export default function App() {
     setCartOpenSignal((n) => n + 1);
   }, []);
 
+  // Ввод в поле поиска на странице (живой поиск): запрос сразу идёт в общие результаты
+  const liveSearchChange = useCallback((q: string) => {
+    setKeepSearchFocus(true);
+    setSearchQuery(q);
+  }, []);
+  const clearKeepSearchFocus = useCallback(() => setKeepSearchFocus(false), []);
+
+  // Переход в распродажу из ленты на главной; с id — сразу к выбранной игре
+  const openSale = useCallback((id?: string) => {
+    setPageState("sales");
+    setNotFound(false);
+    setSharedGame(false);
+    setSalesFocus(id ?? null);
+    setSearchQuery("");
+    setKeepSearchFocus(false);
+    const hash = id ? saleLink(id) : "#/sales";
+    if (window.location.hash !== hash) window.history.pushState(null, "", hash);
+    if (!id) {
+      window.setTimeout(
+        () => document.getElementById("sales")?.scrollIntoView({ behavior: "smooth", block: "start" }),
+        80
+      );
+    }
+  }, []);
+
   const openSearch = useCallback((query: string) => {
     const q = query.trim();
+    setKeepSearchFocus(false);
+    if (q) setSalesFocus(null);
+    // Новый запрос поверх ссылки на игру — убираем ?game= из адреса
+    if (q && gameIdFromHash() !== null) {
+      setSharedGame(false);
+      const hash = page === "games" ? "" : `#/${page}`;
+      window.history.replaceState(
+        null,
+        "",
+        hash || window.location.pathname + window.location.search
+      );
+    }
     setSearchQuery(q);
     if (q) {
-      // Поиск работает на всех страницах со списками игр; вне них открываем главный прайс
-      if (page !== "games" && page !== "sales" && page !== "collections") {
-        setPage("games");
-      }
+      // Общие результаты поиска показываются на любой странице — просто прокручиваем к ним
       window.setTimeout(() => {
-        window.dispatchEvent(new CustomEvent("catalog-search", { detail: q }));
-        const input = document.getElementById("catalogSearch") as HTMLInputElement | null;
-        if (input) {
-          input.scrollIntoView({ behavior: "smooth", block: "center" });
-          window.setTimeout(() => input.focus(), 250);
-        }
+        document.getElementById("search-results")?.scrollIntoView({ behavior: "smooth", block: "start" });
       }, 80);
-    } else {
-      window.dispatchEvent(new CustomEvent("catalog-search", { detail: "" }));
     }
   }, [page]);
+
+  // Активный поиск: запрос есть и это не ссылка на конкретную игру
+  const searching = normalize(searchQuery).length > 0 && !sharedGame;
 
   return (
     <MotionConfig reducedMotion="user">
@@ -207,7 +271,7 @@ export default function App() {
             <Header total={games.length} />
           )}
 
-          {!notFound && <Slider games={games} cartIds={cartIds} addToCart={addToCart} openCart={openCart} />}
+          {!notFound && !searching && <Slider games={games} cartIds={cartIds} addToCart={addToCart} openCart={openCart} />}
 
         {HEADER_STYLE === "classic" && (
         <div className="nav-tabs">
@@ -244,7 +308,21 @@ export default function App() {
         </div>
         )}
 
-        {notFound ? (
+        {searching ? (
+          <SearchResults
+            games={games}
+            deals={deals}
+            sales={sales}
+            searchQuery={searchQuery}
+            cartIds={cartIds}
+            addToCart={addToCart}
+            removeFromCart={removeFromCart}
+            openCart={openCart}
+            onSearchQueryChange={liveSearchChange}
+            autoFocus={keepSearchFocus}
+            onAutoFocusDone={clearKeepSearchFocus}
+          />
+        ) : notFound ? (
           <NotFound onNavigate={setPage} />
         ) : page === "games" ? (
           <>
@@ -264,16 +342,25 @@ export default function App() {
               <Deals deals={deals} cartIds={cartIds} addToCart={addToCart} removeFromCart={removeFromCart} openCart={openCart} searchQuery={searchQuery} />
             )}
 
+            <SalesCarousel
+              items={sales}
+              cartIds={cartIds}
+              addToCart={addToCart}
+              openCart={openCart}
+              onOpenSale={openSale}
+              onOpenAll={() => openSale()}
+            />
+
             <Marquee />
 
-            <Catalog games={games} loading={loading} cartIds={cartIds} addToCart={addToCart} removeFromCart={removeFromCart} openCart={openCart} onCopy={copy} searchQuery={searchQuery} onSearchQueryChange={setSearchQuery} />
+            <Catalog games={games} loading={loading} cartIds={cartIds} addToCart={addToCart} removeFromCart={removeFromCart} openCart={openCart} onCopy={copy} searchQuery={searchQuery} onSearchQueryChange={liveSearchChange} />
           </>
         ) : page === "collections" ? (
                       <Collections games={games} cartIds={cartIds} addToCart={addToCart} openCart={openCart} searchQuery={searchQuery} />
         ) : page === "reviews" ? (
           <Reviews />
         ) : page === "sales" ? (
-          <Sales cartIds={cartIds} addToCart={addToCart} removeFromCart={removeFromCart} openCart={openCart} searchQuery={searchQuery} />
+          <Sales items={sales} focusId={salesFocus} cartIds={cartIds} addToCart={addToCart} removeFromCart={removeFromCart} openCart={openCart} searchQuery={searchQuery} />
         ) : page === "cards" ? (
           <GiftCards cartIds={cartIds} addToCart={addToCart} openCart={openCart} />
         ) : (

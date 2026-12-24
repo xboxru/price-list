@@ -128,17 +128,6 @@ export default function Catalog({ games, loading, cartIds, addToCart, removeFrom
     return () => window.removeEventListener("keydown", onKey);
   }, [zoomed]);
 
-  // Событие catalog-search (шапка) обновляет глобальный запрос.
-  useEffect(() => {
-    const handler = (event: Event) => {
-      const custom = event as CustomEvent<string>;
-      onSearchQueryChange?.(custom.detail ?? "");
-      setVisible(CHUNK);
-    };
-    window.addEventListener("catalog-search", handler as EventListener);
-    return () => window.removeEventListener("catalog-search", handler as EventListener);
-  }, [onSearchQueryChange]);
-
   const filtered = useMemo(() => {
     const q = normalize(searchQuery ?? "");
     let list = q ? games.filter((g) => g.search.includes(q)) : games.slice();
