@@ -127,6 +127,11 @@ export default function SalesCarousel({
 
     let raf = 0;
     let anim = 0;
+    // кэш карточек, чтобы не искать DOM каждый кадр
+    const slideData = Array.from(rail.querySelectorAll<HTMLElement>(".sale-slide")).map((slide) => ({
+      slide,
+      inner: slide.querySelector<HTMLElement>(".sale-slide-inner"),
+    }));
     let scrollTimer = 0;
     let target = rail.scrollLeft;
     let pos = target;
@@ -144,10 +149,8 @@ export default function SalesCarousel({
     const apply = (scrollPos: number) => {
       const mid = scrollPos + rail.clientWidth / 2;
       const half = Math.max(rail.clientWidth / 2, 1);
-      const slides = rail.querySelectorAll<HTMLElement>(".sale-slide");
       let nearestDist = Infinity;
-      slides.forEach((slide) => {
-        const inner = slide.querySelector<HTMLElement>(".sale-slide-inner");
+      slideData.forEach(({ slide, inner }) => {
         if (!inner) return;
         const center = slide.offsetLeft + slide.offsetWidth / 2;
         // карточка, почти в центре, рендерится без наклона/масштаба —
@@ -159,12 +162,12 @@ export default function SalesCarousel({
         if (Math.abs(center - mid) < nearestDist) {
           nearestDist = Math.abs(center - mid);
         }
-        inner.style.setProperty("--ry", `${(t * 22).toFixed(2)}deg`);
-        inner.style.setProperty("--tz", `${(-a * 84).toFixed(1)}px`);
-        inner.style.setProperty("--ty", `${(a * 5).toFixed(1)}px`);
-        inner.style.setProperty("--sc", (1 - a * 0.13).toFixed(3));
-        inner.style.setProperty("--dim", (a * 0.46).toFixed(3));
-        slide.style.setProperty("--z", String(Math.round((1 - a) * 100)));
+        const ry = (t * 22).toFixed(2);
+        const tz = (-a * 84).toFixed(1);
+        const ty = (a * 5).toFixed(1);
+        const sc = (1 - a * 0.13).toFixed(3);
+        inner.style.transform = `perspective(1200px) rotateY(${ry}deg) translate3d(0, ${ty}px, ${tz}px) scale(${sc})`;
+        slide.style.zIndex = String(Math.round((1 - a) * 100));
         slide.classList.toggle("is-center", a < 0.22);
       });
     };
@@ -318,6 +321,21 @@ export default function SalesCarousel({
       apply(pos);
     };
 
+    // при открытии страницы центрируем 5-ю и 6-ю карточки
+    if (list.length >= 6) {
+      const slides = rail.querySelectorAll<HTMLElement>(".sale-slide");
+      const s4 = slides[4];
+      const s5 = slides[5];
+      if (s4 && s5) {
+        const c4 = s4.offsetLeft + s4.offsetWidth / 2;
+        const c5 = s5.offsetLeft + s5.offsetWidth / 2;
+        const mid = (c4 + c5) / 2;
+        const desired = Math.max(0, mid - rail.clientWidth / 2);
+        target = desired;
+        pos = desired;
+        rail.scrollLeft = desired;
+      }
+    }
     apply(pos);
     rail.addEventListener("scroll", kick, { passive: true });
     rail.addEventListener("pointerdown", onPointerDown);

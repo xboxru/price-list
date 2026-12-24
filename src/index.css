@@ -1710,7 +1710,6 @@ img {
   /* подъём только у неподвижной ленты: во время листания карточки под курсором не должны всплывать */
   .sale-rail:not(.is-scrolling):not(.is-dragging) .sale-slide:hover {
     z-index: 140;
-    transform: translateY(-5px) scale(1.04);
   }
   .sale-rail:not(.is-scrolling):not(.is-dragging) .sale-slide:hover .sale-slide-inner {
     border-color: rgba(255, 255, 255, 0.16);
@@ -1720,7 +1719,7 @@ img {
       inset 0 1px 0 rgba(255, 255, 255, 0.1);
   }
   .sale-slide:hover .sale-slide-inner::before { opacity: 1; }
-  .sale-slide:hover .sale-slide-thumb img { transform: scale(1.07); }
+  .sale-slide:hover .sale-slide-thumb img { transform: none; }
   .sale-slide:hover .sale-slide-name { color: #fff; }
   .sale-slide:hover .sale-slide-shine { opacity: 1; }
 }
