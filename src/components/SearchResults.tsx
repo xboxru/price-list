@@ -21,6 +21,7 @@ import {
 } from "../lib/authorCollections";
 import { resolveCollection, type CollectionCard } from "../lib/collections";
 import { normalize, platformShortLabel, type Deal, type Game } from "../lib/games";
+import ContactDropdown from "./ContactDropdown";
 import type { SaleItem } from "../lib/sales";
 
 const CHUNK = 60;
@@ -423,7 +424,10 @@ export default function SearchResults({
         <div className="empty">
           <Ghost size={44} strokeWidth={1.4} />
           <h3>Ничего не найдено</h3>
-          <p>По запросу «{query}» совпадений нет. Попробуйте изменить запрос.</p>
+          <p>По запросу «{query}» совпадений нет. Попробуйте изменить запрос — или напишите нам, и мы подберём игру под заказ.</p>
+          <div style={{ marginTop: 12 }}>
+            <ContactDropdown />
+          </div>
         </div>
       ) : (
         <>
