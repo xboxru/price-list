@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight, Plus, ShoppingCart, Tag } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { useGameCover } from "../hooks/useGameCover";
 import { platformShortLabel } from "../lib/games";
 import type { SaleItem } from "../lib/sales";
@@ -40,7 +40,7 @@ function SaleSlide({
               </span>
             )}
             <span className="hot-badge sale-badge sale-slide-badge">
-              <Tag size={10} />
+              <Tag size={8} />
               SALE
             </span>
             <span className="sale-slide-shine" aria-hidden="true" />
@@ -92,6 +92,7 @@ function SaleSlide({
 
 /**
  * Лента распродажи на главной: 12 позиций из листа «Распродажи».
+ * Витрина с фоном: за лентой — размытая обложка центральной игры, при листании фон меняется.
  * 3D-эффект: карточки у краёв наклоняются и уходят в глубину, центральная — ровная и крупнее.
  * Клик по карточке открывает «Распродажу» и прокручивает к этой игре.
  */
@@ -111,62 +112,253 @@ export default function SalesCarousel({
   onOpenAll: () => void;
 }) {
   const railRef = useRef<HTMLDivElement>(null);
+  const scrollRef = useRef<(dir: number) => void>(() => {});
+  const onOpenSaleRef = useRef(onOpenSale);
+  onOpenSaleRef.current = onOpenSale;
   const list = items ? items.slice(0, LIMIT) : [];
+  const [activeIdx, setActiveIdx] = useState(0);
+  const activeItem = list[Math.min(activeIdx, list.length - 1)] ?? null;
+  // фон витрины — обложка игры, которая сейчас в центре
+  const { src: bgSrc } = useGameCover(activeItem?.title ?? "", activeItem?.cover ?? undefined);
 
-  // Наклон и глубина каждой карточки зависят от её расстояния до центра ленты
-  useEffect(() => {
+  // 3D-наклон карточек считается по плавно догоняющей позиции прокрутки,
+  // поэтому при свайпе, колесе и стрелках карточки двигаются без рывков.
+  useLayoutEffect(() => {
     const rail = railRef.current;
     if (!rail || list.length === 0) return;
-    let raf = 0;
 
-    const apply = () => {
-      raf = 0;
-      const mid = rail.scrollLeft + rail.clientWidth / 2;
+    let raf = 0;
+    let anim = 0;
+    let scrollTimer = 0;
+    let target = rail.scrollLeft;
+    let pos = target;
+    let running = false;
+    let dragId: number | null = null;
+    let downTarget: EventTarget | null = null;
+    let dragStartX = 0;
+    let dragStartScroll = 0;
+    let lastX = 0;
+    let lastT = 0;
+    let velocity = 0;
+    let moved = 0;
+    let dragEndedAt = -1000;
+
+    const apply = (scrollPos: number) => {
+      const mid = scrollPos + rail.clientWidth / 2;
       const half = Math.max(rail.clientWidth / 2, 1);
       const slides = rail.querySelectorAll<HTMLElement>(".sale-slide");
-      slides.forEach((slide) => {
+      let nearest = -1;
+      let nearestDist = Infinity;
+      slides.forEach((slide, index) => {
         const inner = slide.querySelector<HTMLElement>(".sale-slide-inner");
         if (!inner) return;
         const center = slide.offsetLeft + slide.offsetWidth / 2;
-        const t = Math.max(-1.2, Math.min(1.2, (center - mid) / half));
+        // карточка, почти в центре, рендерится без наклона/масштаба —
+        // иначе 3D-трансформ размывает текст на субпикселях
+        let t = Math.max(-1.2, Math.min(1.2, (center - mid) / half));
+        // центральная карточка рендерится без трансформа — текст не размывается
+        if (Math.abs(t) < 0.22) t = 0;
         const a = Math.min(1, Math.abs(t));
-        inner.style.setProperty("--ry", `${(t * 26).toFixed(2)}deg`);
-        inner.style.setProperty("--tz", `${(-a * 90).toFixed(1)}px`);
-        inner.style.setProperty("--ty", `${(a * 6).toFixed(1)}px`);
-        inner.style.setProperty("--sc", (1 - a * 0.14).toFixed(3));
-        inner.style.setProperty("--dim", (a * 0.5).toFixed(3));
+        if (Math.abs(center - mid) < nearestDist) {
+          nearestDist = Math.abs(center - mid);
+          nearest = index;
+        }
+        inner.style.setProperty("--ry", `${(t * 22).toFixed(2)}deg`);
+        inner.style.setProperty("--tz", `${(-a * 84).toFixed(1)}px`);
+        inner.style.setProperty("--ty", `${(a * 5).toFixed(1)}px`);
+        inner.style.setProperty("--sc", (1 - a * 0.13).toFixed(3));
+        inner.style.setProperty("--dim", (a * 0.46).toFixed(3));
         slide.style.setProperty("--z", String(Math.round((1 - a) * 100)));
-        slide.classList.toggle("is-center", a < 0.16);
+        slide.classList.toggle("is-center", a < 0.22);
       });
+      if (nearest >= 0) setActiveIdx((prev) => (prev === nearest ? prev : nearest));
     };
 
-    const onScroll = () => {
-      if (!raf) raf = requestAnimationFrame(apply);
+    const loop = () => {
+      raf = 0;
+      const diff = target - pos;
+      if (Math.abs(diff) < 0.25) {
+        pos = target;
+        apply(pos);
+        running = false;
+        return;
+      }
+      pos += diff * 0.16;
+      apply(pos);
+      raf = requestAnimationFrame(loop);
     };
 
-    apply();
-    rail.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll);
-    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(onScroll) : null;
+    // во время прокрутки отключаем подъём карточки под курсором,
+    // иначе карточки под мышью дёргаются вверх и обратно
+    const markScrolling = () => {
+      rail.classList.add("is-scrolling");
+      window.clearTimeout(scrollTimer);
+      scrollTimer = window.setTimeout(() => rail.classList.remove("is-scrolling"), 140);
+    };
+
+    const kick = () => {
+      target = rail.scrollLeft;
+      markScrolling();
+      // в скрытой вкладке requestAnimationFrame не работает — ставим позицию сразу
+      if (document.hidden) {
+        pos = target;
+        apply(pos);
+        return;
+      }
+      if (!running) {
+        running = true;
+        raf = requestAnimationFrame(loop);
+      }
+    };
+
+    const stopAnim = () => {
+      if (anim) {
+        cancelAnimationFrame(anim);
+        anim = 0;
+      }
+    };
+
+    // плавная прокрутка с easeOutQuart для стрелок и инерции после перетаскивания
+    const scrollToX = (to: number) => {
+      stopAnim();
+      const from = rail.scrollLeft;
+      const max = Math.max(0, rail.scrollWidth - rail.clientWidth);
+      const end = Math.max(0, Math.min(max, to));
+      const dist = Math.abs(end - from);
+      if (dist < 1) return;
+      if (document.hidden) {
+        rail.scrollLeft = end;
+        return;
+      }
+      const dur = Math.min(640, Math.max(280, dist * 0.55));
+      const t0 = performance.now();
+      const step = (now: number) => {
+        const p = Math.min(1, (now - t0) / dur);
+        const e = 1 - Math.pow(1 - p, 4);
+        rail.scrollLeft = from + (end - from) * e;
+        if (p < 1) anim = requestAnimationFrame(step);
+        else anim = 0;
+      };
+      anim = requestAnimationFrame(step);
+    };
+
+    scrollRef.current = (dir: number) => {
+      stopAnim();
+      const step = Math.max(rail.clientWidth * 0.7, 230);
+      scrollToX(rail.scrollLeft + dir * step);
+    };
+
+    // перетаскивание мышью — на телефоне работает нативный свайп
+    const onPointerDown = (e: PointerEvent) => {
+      if (e.pointerType !== "mouse" || e.button !== 0) return;
+      // не начинаем перетаскивание, если нажали на кнопку/ссылку внутри карточки
+      const target = e.target as HTMLElement | null;
+      // перетаскивание не начинаем только на кнопках корзины (плюс/корзина),
+      // чтобы не ломать их клик; на остальных кнопках (в т.ч. открытие карточки) drag разрешён
+      const cartBtn = target?.closest(".cart-row-btn, .order-mini");
+      if (cartBtn) return;
+      stopAnim();
+      dragId = e.pointerId;
+      downTarget = e.target;
+      dragStartX = e.clientX;
+      dragStartScroll = rail.scrollLeft;
+      lastX = e.clientX;
+      lastT = performance.now();
+      velocity = 0;
+      moved = 0;
+      rail.classList.add("is-dragging");
+      rail.setPointerCapture(e.pointerId);
+      // preventDefault здесь гасит последующий click по карточке — не вызываем,
+      // иначе переход в «Распродажу» по клику не срабатывает
+    };
+
+    const onPointerMove = (e: PointerEvent) => {
+      if (dragId !== e.pointerId) return;
+      const dx = e.clientX - dragStartX;
+      moved = Math.max(moved, Math.abs(dx));
+      const now = performance.now();
+      const dt = Math.max(1, now - lastT);
+      velocity = velocity * 0.6 + ((e.clientX - lastX) / dt) * 0.4;
+      lastX = e.clientX;
+      lastT = now;
+      rail.scrollLeft = dragStartScroll - dx;
+    };
+
+    const finishDrag = (e: PointerEvent) => {
+      if (dragId !== e.pointerId) return;
+      dragId = null;
+      rail.classList.remove("is-dragging");
+      try {
+        rail.releasePointerCapture(e.pointerId);
+      } catch {
+        // захват уже снят браузером
+      }
+      if (moved > 6) {
+        dragEndedAt = performance.now();
+        if (Math.abs(velocity) > 0.12) scrollToX(rail.scrollLeft - velocity * 240);
+      } else {
+        // тап по карточке (без перетаскивания) — переходим в «Распродажу»
+        dragEndedAt = performance.now();
+        const slide = (downTarget as HTMLElement | null)?.closest?.(".sale-slide") as HTMLElement | null;
+        const id = slide?.getAttribute("data-sale-id");
+        if (id) onOpenSaleRef.current(id);
+      }
+      downTarget = null;
+    };
+
+    // после перетаскивания клик по карточке не должен её открывать
+    const onClickCapture = (e: MouseEvent) => {
+      if (performance.now() - dragEndedAt < 150) {
+        e.stopPropagation();
+        e.preventDefault();
+      }
+    };
+
+    const onResize = () => {
+      stopAnim();
+      target = rail.scrollLeft;
+      pos = target;
+      apply(pos);
+    };
+
+    apply(pos);
+    rail.addEventListener("scroll", kick, { passive: true });
+    rail.addEventListener("pointerdown", onPointerDown);
+    rail.addEventListener("pointermove", onPointerMove);
+    rail.addEventListener("pointerup", finishDrag);
+    rail.addEventListener("pointercancel", finishDrag);
+    rail.addEventListener("click", onClickCapture, true);
+    window.addEventListener("resize", onResize);
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(onResize) : null;
     ro?.observe(rail);
     return () => {
-      rail.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onScroll);
-      ro?.disconnect();
+      stopAnim();
+      window.clearTimeout(scrollTimer);
       if (raf) cancelAnimationFrame(raf);
+      rail.removeEventListener("scroll", kick);
+      rail.removeEventListener("pointerdown", onPointerDown);
+      rail.removeEventListener("pointermove", onPointerMove);
+      rail.removeEventListener("pointerup", finishDrag);
+      rail.removeEventListener("pointercancel", finishDrag);
+      rail.removeEventListener("click", onClickCapture, true);
+      window.removeEventListener("resize", onResize);
+      ro?.disconnect();
     };
   }, [list.length]);
 
   if (list.length === 0) return null;
 
-  const scrollBy = (dir: number) => {
-    const rail = railRef.current;
-    if (!rail) return;
-    rail.scrollBy({ left: dir * Math.max(rail.clientWidth * 0.55, 230), behavior: "smooth" });
-  };
-
   return (
     <section className="sales-rail-section" aria-label="Распродажа игр">
+      <div className="sales-rail-bg" aria-hidden="true">
+        {bgSrc && (
+          <div
+            key={bgSrc}
+            className="sales-rail-bg-img"
+            style={{ backgroundImage: `url("${bgSrc}")` }}
+          />
+        )}
+      </div>
       <div className="section-head">
         <div>
           <div className="section-kicker">распродажа</div>
@@ -184,9 +376,14 @@ export default function SalesCarousel({
             Распродажа <em style={{ color: "#ff2e55" }}>игр</em>
           </h2>
         </div>
-        <button type="button" className="btn btn-primary sale-all-btn" onClick={onOpenAll}>
-          Смотреть всю распродажу
-          <ChevronRight size={16} />
+        <button
+          type="button"
+          className="sale-all-arrow"
+          onClick={onOpenAll}
+          aria-label="Смотреть всю распродажу"
+          title="Смотреть всю распродажу"
+        >
+          <ChevronRight size={18} />
         </button>
       </div>
 
@@ -194,7 +391,7 @@ export default function SalesCarousel({
         <button
           type="button"
           className="sale-rail-arrow prev"
-          onClick={() => scrollBy(-1)}
+          onClick={() => scrollRef.current(-1)}
           aria-label="Предыдущие игры"
         >
           <ChevronLeft size={20} />
@@ -214,7 +411,7 @@ export default function SalesCarousel({
         <button
           type="button"
           className="sale-rail-arrow next"
-          onClick={() => scrollBy(1)}
+          onClick={() => scrollRef.current(1)}
           aria-label="Следующие игры"
         >
           <ChevronRight size={20} />

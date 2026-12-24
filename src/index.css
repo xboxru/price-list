@@ -1577,23 +1577,80 @@ img {
 .search-section { padding: 20px 0 60px; }
 
 /* ── лента распродажи на главной (3D-карусель) ── */
-.sales-rail-section { margin: 24px 0 28px; }
+.sales-rail-section { position: relative; margin: 24px 0 28px; }
+/* фон витрины: размытая обложка активной игры за лентой */
+.sales-rail-bg {
+  position: absolute;
+  inset: -14px -10px -6px;
+  z-index: 0;
+  overflow: hidden;
+  border-radius: 34px;
+  pointer-events: none;
+  -webkit-mask-image: radial-gradient(ellipse 82% 88% at 50% 54%, #000 28%, transparent 82%);
+  mask-image: radial-gradient(ellipse 82% 88% at 50% 54%, #000 28%, transparent 82%);
+}
+.sales-rail-bg::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 60% 64% at 50% 56%, rgba(8, 8, 15, 0.04), rgba(8, 8, 15, 0.5) 88%);
+}
+.sales-rail-bg-img {
+  position: absolute;
+  inset: -48px;
+  background-size: cover;
+  background-position: center;
+  filter: blur(36px) saturate(1.65) brightness(1);
+  opacity: 0.9;
+  transform: scale(1.06);
+  animation: saleBgIn 0.65s ease both;
+}
+@keyframes saleBgIn {
+  from { opacity: 0; }
+  to { opacity: 0.9; }
+}
+.sales-rail-section > .section-head,
+.sales-rail-section > .sale-rail-wrap,
+.sales-rail-section > .sale-all-btn-bottom { position: relative; z-index: 1; }
 .sale-all-btn { white-space: nowrap; }
-.sale-rail-wrap { position: relative; }
+/* кнопка «Смотреть всю распродажу» стоит под лентой и по центру */
+.sale-all-btn-bottom { display: flex; width: fit-content; margin: -8px auto 0; padding: 9px 16px; gap: 6px; font-size: 13px; border-radius: 12px; }
+.sale-all-arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  border: 1px solid var(--line, rgba(255,255,255,0.12));
+  background: rgba(255,255,255,0.04);
+  color: var(--text, #fff);
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+.sale-all-arrow:hover {
+  background: rgba(255,46,85,0.12);
+  border-color: rgba(255,46,85,0.4);
+  color: #ff2e55;
+}
+.sale-rail-wrap { position: relative; z-index: 1; }
 .sale-rail {
   position: relative;
   display: flex;
   gap: 2px;
   overflow-x: auto;
   overflow-y: hidden;
-  scroll-snap-type: x mandatory;
-  padding: 26px 56px 32px;
+  padding: 28px 56px 34px;
   scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  cursor: grab;
   -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 44px, #000 calc(100% - 44px), transparent 100%);
   mask-image: linear-gradient(90deg, transparent 0, #000 44px, #000 calc(100% - 44px), transparent 100%);
 }
 .sale-rail::-webkit-scrollbar { display: none; }
+.sale-rail.is-dragging { cursor: grabbing; user-select: none; }
+.sale-rail.is-dragging .sale-slide { pointer-events: none; }
 .sale-slide {
   --z: 1;
   position: relative;
@@ -1601,47 +1658,68 @@ img {
   flex: 0 0 auto;
   width: 196px;
   display: flex;
-  scroll-snap-align: center;
+  transition: transform 0.26s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 .sale-slide-inner {
   position: relative;
   flex: 1;
   display: flex;
   flex-direction: column;
-  padding: 10px 10px 12px;
-  border-radius: 18px;
-  border: 1px solid var(--line);
+  padding: 8px 8px 12px;
+  border-radius: 22px;
+  border: 1px solid rgba(255, 255, 255, 0.07);
   background:
-    radial-gradient(120% 70% at 50% 0%, rgba(255, 46, 85, 0.1), transparent 60%),
-    linear-gradient(180deg, #191a28, #0c0c14 78%);
+    linear-gradient(180deg, rgba(255, 255, 255, 0.065), rgba(255, 255, 255, 0) 34%),
+    linear-gradient(165deg, #1b1c2c 0%, #11111c 55%, #0a0a12 100%);
   box-shadow:
-    0 26px 46px -26px rgba(0, 0, 0, 0.95),
-    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    0 30px 52px -30px rgba(0, 0, 0, 0.95),
+    0 12px 26px -18px rgba(0, 0, 0, 0.85),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
   transform: perspective(1200px) rotateY(var(--ry, 0deg)) translate3d(0, var(--ty, 0px), var(--tz, 0px)) scale(var(--sc, 1));
-  transform-origin: center center;
+  transform-origin: 50% 50%;
   will-change: transform;
-  transition: border-color 0.2s, box-shadow 0.25s;
+  transition: border-color 0.25s, box-shadow 0.3s;
+}
+/* тонкое светящееся кольцо по краю карточки */
+.sale-slide-inner::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  z-index: 1;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.32), rgba(255, 255, 255, 0.02) 32%, rgba(255, 255, 255, 0.02) 68%, rgba(255, 46, 85, 0.45));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  opacity: 0.5;
+  pointer-events: none;
+  transition: opacity 0.25s;
 }
 .sale-slide.is-center .sale-slide-inner {
-  border-color: rgba(255, 46, 85, 0.5);
+  border-color: rgba(255, 255, 255, 0.1);
   box-shadow:
-    0 30px 56px -28px rgba(0, 0, 0, 0.98),
-    0 18px 40px -26px rgba(255, 46, 85, 0.5),
-    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    0 36px 64px -32px rgba(0, 0, 0, 0.98),
+    0 24px 64px -36px rgba(255, 46, 85, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
 }
+.sale-slide.is-center .sale-slide-inner::before { opacity: 1; }
 .sale-slide.in-cart-row .sale-slide-inner { border-color: rgba(0, 255, 157, 0.4); }
 @media (hover: hover) {
-  .sale-slide:hover { z-index: 140; }
-  .sale-slide:hover .sale-slide-inner {
-    --dim: 0 !important;
-    transform: perspective(1200px) rotateY(0deg) translate3d(0, -4px, 48px) scale(1.045);
-    border-color: rgba(255, 46, 85, 0.6);
-    box-shadow:
-      0 34px 60px -26px rgba(0, 0, 0, 0.98),
-      0 0 0 1px rgba(255, 46, 85, 0.25),
-      0 22px 46px -24px rgba(255, 46, 85, 0.55);
-    transition: transform 0.22s cubic-bezier(0.2, 0.7, 0.2, 1), border-color 0.2s, box-shadow 0.25s;
+  /* подъём только у неподвижной ленты: во время листания карточки под курсором не должны всплывать */
+  .sale-rail:not(.is-scrolling):not(.is-dragging) .sale-slide:hover {
+    z-index: 140;
+    transform: translateY(-5px) scale(1.04);
   }
+  .sale-rail:not(.is-scrolling):not(.is-dragging) .sale-slide:hover .sale-slide-inner {
+    border-color: rgba(255, 255, 255, 0.16);
+    box-shadow:
+      0 38px 66px -28px rgba(0, 0, 0, 0.98),
+      0 22px 50px -24px rgba(255, 46, 85, 0.5),
+      inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  }
+  .sale-slide:hover .sale-slide-inner::before { opacity: 1; }
   .sale-slide:hover .sale-slide-thumb img { transform: scale(1.07); }
   .sale-slide:hover .sale-slide-name { color: #fff; }
   .sale-slide:hover .sale-slide-shine { opacity: 1; }
@@ -1651,7 +1729,7 @@ img {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 7px;
+  gap: 8px;
   min-width: 0;
   padding: 0;
   border: 0;
@@ -1672,16 +1750,19 @@ img {
   display: block;
   width: 100%;
   aspect-ratio: 2 / 3;
-  border-radius: 12px;
+  border-radius: 16px;
   overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.08);
   background: #0a0b12;
+  box-shadow: 0 12px 24px -16px rgba(0, 0, 0, 0.9);
 }
 .sale-slide-thumb::after {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(to top, rgba(6, 7, 12, 0.6), rgba(6, 7, 12, 0) 42%);
+  background:
+    linear-gradient(to top, rgba(8, 9, 15, 0.62), rgba(8, 9, 15, 0) 40%),
+    linear-gradient(120deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0) 30%);
   pointer-events: none;
 }
 .sale-slide-thumb img {
@@ -1689,7 +1770,8 @@ img {
   height: 100%;
   object-fit: cover;
   display: block;
-  transition: transform 0.45s cubic-bezier(0.2, 0.7, 0.2, 1);
+  filter: saturate(1.06) contrast(1.02);
+  transition: transform 0.55s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 .sale-slide-empty {
   display: grid;
@@ -1706,7 +1788,7 @@ img {
   inset: 0;
   z-index: 1;
   background: linear-gradient(115deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0) 34%);
-  opacity: 0.65;
+  opacity: 0.55;
   pointer-events: none;
   transition: opacity 0.25s;
 }
@@ -1716,21 +1798,28 @@ img {
   top: 8px;
   left: 8px;
   z-index: 2;
+  padding: 2px 6px;
+  border-radius: 999px;
+  font-size: 8px;
+  letter-spacing: 0.04em;
   color: #1a1500;
   background: #ffd800;
   border: 1px solid rgba(0, 0, 0, 0.3);
-  box-shadow: 0 4px 12px -2px rgba(0, 0, 0, 0.55);
+  box-shadow: 0 6px 16px -4px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.45);
 }
 .sale-slide-name {
   font-size: 13px;
   font-weight: 600;
   line-height: 1.32;
+  letter-spacing: -0.005em;
+  padding: 0 2px;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
   min-height: calc(2 * 1.32em);
   width: 100%;
+  color: rgba(255, 255, 255, 0.94);
   transition: color 0.2s;
 }
 /* бейджи платформ — те же компактные, что в прайсе и подборках */
@@ -1738,6 +1827,7 @@ img {
   gap: 4px;
   flex-wrap: wrap;
   align-items: center;
+  padding: 0 2px;
 }
 .sale-slide-platforms .store-platform {
   padding: 2px 7px;
@@ -1751,22 +1841,24 @@ img {
   justify-content: space-between;
   gap: 8px;
   margin-top: 10px;
-  padding-top: 9px;
-  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  padding: 9px 2px 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
 }
 .sale-slide-price {
   font-family: var(--font-mono);
-  font-size: 16px;
+  font-size: 16.5px;
   font-weight: 800;
+  letter-spacing: -0.01em;
   color: var(--accent);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 18px rgba(0, 255, 157, 0.25);
 }
 .sale-slide-foot .cart-row-btn,
 .sale-slide-foot .order-mini {
   width: 32px;
   height: 32px;
-  border-radius: 10px;
+  border-radius: 11px;
 }
 /* затемнение дальних карточек — глубина сцены */
 .sale-slide-shade {
@@ -1807,20 +1899,40 @@ img {
 @media (max-width: 720px) {
   .sale-rail {
     gap: 0;
-    padding: 18px 18px 22px;
+    padding: 18px 18px 24px;
     -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 16px, #000 calc(100% - 16px), transparent 100%);
     mask-image: linear-gradient(90deg, transparent 0, #000 16px, #000 calc(100% - 16px), transparent 100%);
   }
   .sale-rail-arrow { display: none; }
-  .sale-slide { width: 150px; }
-  .sale-slide-inner { padding: 8px 8px 10px; border-radius: 15px; }
+  .sales-rail-bg { inset: -8px -4px -2px; border-radius: 26px; }
+  .sales-rail-bg-img { inset: -30px; filter: blur(24px) saturate(1.6); opacity: 0.85; }
+  .sale-slide { width: 162px; }
+  .sale-slide-inner { padding: 7px 7px 10px; border-radius: 19px; }
+  .sale-slide-thumb { border-radius: 14px; }
   .sale-slide-open { gap: 6px; }
-  .sale-slide-name { font-size: 12px; }
+  .sale-slide-name { font-size: 12px; padding: 0 1px; }
+  .sale-slide-platforms { padding: 0 1px; }
+  .sale-slide-shine { opacity: 0.45; }
   .sale-slide-price { font-size: 14px; }
-  .sale-slide-foot { margin-top: 8px; padding-top: 7px; }
+  .sale-slide-foot { margin-top: 8px; padding: 7px 1px 0; }
   .sale-slide-foot .cart-row-btn,
-  .sale-slide-foot .order-mini { width: 30px; height: 30px; }
-  .sale-rail-section .section-head { flex-wrap: wrap; gap: 12px; }
+  .sale-slide-foot .order-mini { width: 30px; height: 30px; border-radius: 10px; }
+  .sales-rail-section .section-head { gap: 10px; margin-bottom: 10px; }
+  /* миниатюрная кнопка «Смотреть всю распродажу» под каруселью */
+  .sales-rail-section .sale-all-btn-bottom {
+    display: flex;
+    width: fit-content;
+    margin: 0 auto 0;
+    padding: 7px 12px;
+    gap: 4px;
+    font-size: 11.5px;
+    font-weight: 700;
+    border-radius: 999px;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.22),
+      0 8px 20px -12px rgba(0, 255, 157, 0.55);
+  }
+  .sales-rail-section .sale-all-btn-bottom svg { width: 13px; height: 13px; }
 }
 .search-group { margin-top: 26px; }
 .search-group-title {
