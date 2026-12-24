@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight, Plus, ShoppingCart, Tag } from "lucide-react";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { useGameCover } from "../hooks/useGameCover";
 import { platformShortLabel } from "../lib/games";
 import type { SaleItem } from "../lib/sales";
@@ -116,10 +116,8 @@ export default function SalesCarousel({
   const onOpenSaleRef = useRef(onOpenSale);
   onOpenSaleRef.current = onOpenSale;
   const list = items ? items.slice(0, LIMIT) : [];
-  const [activeIdx, setActiveIdx] = useState(0);
-  const activeItem = list[Math.min(activeIdx, list.length - 1)] ?? null;
   // фон витрины — обложка игры, которая сейчас в центре
-  const { src: bgSrc } = useGameCover(activeItem?.title ?? "", activeItem?.cover ?? undefined);
+
 
   // 3D-наклон карточек считается по плавно догоняющей позиции прокрутки,
   // поэтому при свайпе, колесе и стрелках карточки двигаются без рывков.
@@ -147,9 +145,8 @@ export default function SalesCarousel({
       const mid = scrollPos + rail.clientWidth / 2;
       const half = Math.max(rail.clientWidth / 2, 1);
       const slides = rail.querySelectorAll<HTMLElement>(".sale-slide");
-      let nearest = -1;
       let nearestDist = Infinity;
-      slides.forEach((slide, index) => {
+      slides.forEach((slide) => {
         const inner = slide.querySelector<HTMLElement>(".sale-slide-inner");
         if (!inner) return;
         const center = slide.offsetLeft + slide.offsetWidth / 2;
@@ -161,7 +158,6 @@ export default function SalesCarousel({
         const a = Math.min(1, Math.abs(t));
         if (Math.abs(center - mid) < nearestDist) {
           nearestDist = Math.abs(center - mid);
-          nearest = index;
         }
         inner.style.setProperty("--ry", `${(t * 22).toFixed(2)}deg`);
         inner.style.setProperty("--tz", `${(-a * 84).toFixed(1)}px`);
@@ -171,7 +167,6 @@ export default function SalesCarousel({
         slide.style.setProperty("--z", String(Math.round((1 - a) * 100)));
         slide.classList.toggle("is-center", a < 0.22);
       });
-      if (nearest >= 0) setActiveIdx((prev) => (prev === nearest ? prev : nearest));
     };
 
     const loop = () => {
@@ -183,7 +178,9 @@ export default function SalesCarousel({
         running = false;
         return;
       }
-      pos += diff * 0.16;
+      // на мобильных догоняем за один кадр — без вязкости
+      const factor = window.innerWidth <= 720 ? 1 : 0.16;
+      pos += diff * factor;
       apply(pos);
       raf = requestAnimationFrame(loop);
     };
@@ -350,15 +347,6 @@ export default function SalesCarousel({
 
   return (
     <section className="sales-rail-section" aria-label="Распродажа игр">
-      <div className="sales-rail-bg" aria-hidden="true">
-        {bgSrc && (
-          <div
-            key={bgSrc}
-            className="sales-rail-bg-img"
-            style={{ backgroundImage: `url("${bgSrc}")` }}
-          />
-        )}
-      </div>
       <div className="section-head">
         <div>
           <div className="section-kicker">распродажа</div>
