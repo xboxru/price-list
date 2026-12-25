@@ -36,27 +36,6 @@ jobs:
       - name: Build site
         run: npm run build
 
-      - name: Restore covers cache
-        uses: actions/cache@v5
-        with:
-          path: .covers-cache
-          key: covers-${{ github.run_id }}
-          restore-keys: covers-
-
-      - name: Build game covers
-        timeout-minutes: 30
-        continue-on-error: true
-        env:
-          RAWG_KEY: ${{ secrets.RAWG_KEY }}
-          IGDB_CLIENT_ID: ${{ secrets.IGDB_CLIENT_ID }}
-          IGDB_CLIENT_SECRET: ${{ secrets.IGDB_CLIENT_SECRET }}
-          STEAMGRIDDB_KEY: ${{ secrets.STEAMGRIDDB_KEY }}
-          SITE_URL_OVERRIDE: ${{ vars.SITE_URL }}
-        run: |
-          export SITE_URL="${SITE_URL_OVERRIDE:-https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY#*/}/}"
-          node --experimental-strip-types scripts/build-covers.mjs dist/game-covers
-          ls -la dist/game-covers | head -5
-
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v5
         with:

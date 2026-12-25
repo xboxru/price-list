@@ -72,6 +72,9 @@ function WantedRow({
         >
           {item.title}
         </span>
+        {item.genres && item.genres.length > 0 && (
+          <span className="row-genres">{item.genres.join(" · ")}</span>
+        )}
       </span>
       {item.platforms.length > 0 && (
         <span className="store-platforms row-platforms">

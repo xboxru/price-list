@@ -18,6 +18,10 @@ export interface SlideDef {
   text?: string;
   /** Цвет метки: зелёный, оранжевый, красный, синий, фиолетовый, розовый, жёлтый, голубой или #RRGGBB */
   color?: string;
+  /** Широкая картинка для слайдера (колонка G листа «Слайдер»); если пусто — обложка из прайса */
+  cover?: string;
+  /** Жанры из колонки H листа «Слайдер»; если пусто — из game-covers/index.json */
+  genres?: string[];
 }
 
 export const SLIDES_FALLBACK: SlideDef[] = [];
@@ -35,6 +39,12 @@ export interface Slide {
   color?: string;
   /** Игра из прайса (цена и корзина); нет, если игры пока нет в прайсе */
   card?: CollectionCard;
+  /** Ссылка на обложку из прайса (колонка C); если пусто — берётся из game-covers */
+  cover?: string;
+  /** Широкая картинка из колонки G листа «Слайдер» (необязательно) */
+  wideCover?: string;
+  /** Жанры из колонки H листа «Слайдер» (необязательно) */
+  genres?: string[];
 }
 
 export function resolveSlides(games: Game[], defs: SlideDef[]): Slide[] {
@@ -53,6 +63,9 @@ export function resolveSlides(games: Game[], defs: SlideDef[]): Slide[] {
       text: def.text,
       color: def.color,
       card,
+      cover: card?.cover ?? game?.cover ?? undefined,
+      wideCover: def.cover,
+      genres: def.genres,
     });
   }
   return slides;

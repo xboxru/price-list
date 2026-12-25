@@ -6,11 +6,16 @@ interface CoverViewProps {
   pending?: boolean;
   className?: string;
   loading?: "lazy" | "eager";
+  /** Вызывается, если картинка не загрузилась */
+  onError?: () => void;
 }
 
 /** Только отображение: картинка или заглушка с названием */
-export function CoverView({ title, src, pending, className, loading = "lazy" }: CoverViewProps) {
-  if (src) return <img className={className} src={src} alt={title} loading={loading} />;
+export function CoverView({ title, src, pending, className, loading = "lazy", onError }: CoverViewProps) {
+  if (src)
+    return (
+      <img className={className} src={src} alt={title} loading={loading} onError={onError} />
+    );
 
   return (
     <div

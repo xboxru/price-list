@@ -3,6 +3,9 @@ import type { AuthorCollectionDef, PickEntry } from "./authorCollections.ts";
 import type { SlideDef } from "./slider.ts";
 import type { Review } from "./reviews.ts";
 import type { SaleItem } from "./sales.ts";
+import { getCachedGenre, parseGenreList, registerGenres } from "./coverLookup.ts";
+
+export { getCachedGenre };
 
 /**
  * «Админка» в Google Таблице.
@@ -16,6 +19,7 @@ import type { SaleItem } from "./sales.ts";
  *    C: Макс. цена    — необязательно: показывать, только пока цена не выше (₽)
  *    D: Описание      — необязательно: текст под вкладками (достаточно в первой строке подборки)
  *    E: Надпись       — необязательно: надпись на картинке (по умолчанию «Выбор автора»)
+ *    F: Жанры         — необязательно: через запятую, например «Экшен, RPG»
  *
  *  Лист «Обложки»  (если у игры нет картинки или она не та)
  *    A: Игра          — название игры
@@ -31,6 +35,10 @@ import type { SaleItem } from "./sales.ts";
  *    F: Цвет          — необязательно: цвет метки (зелёный, оранжевый, красный, синий,
  *                       фиолетовый, розовый, жёлтый, голубой или #RRGGBB). Если пусто,
  *                       цвет подбирается по смыслу метки («Новинка» — зелёный, «Хит» — оранжевый…)
+ *    G: Картинка      — необязательно: прямая ссылка на широкую картинку (например 16:9).
+ *                       Если пусто, берётся обычная обложка из прайса.
+ *    H: Жанры         — необязательно: через запятую, например «Экшен, Приключения».
+ *                       Если пусто, жанры берутся из game-covers/index.json.
  *    Слайды идут сверху вниз в порядке строк, максимум 8.
  *
  *  Лист «Отзывы»  (слайдер отзывов над футером)
@@ -60,10 +68,16 @@ import type { SaleItem } from "./sales.ts";
  *                       Если пусто, обложка подбирается автоматически по названию
  *    D: Платформы     — необязательно: через запятую, например «Xbox One, PC».
  *                       Если пусто, платформы определяются из названия игры
+ *    E: Жанры         — необязательно: через запятую, например «Экшен, Хоррор»
  *    Строки идут сверху вниз в порядке строк. Строка без названия или без цены не показывается.
  *
  *  Лист «Желанные»  (раздел «Самые желанные игры» на главной)
- *    Тот же формат, что и «Распродажи»: A — игра, B — цена, C — картинка, D — платформы.
+ *    Тот же формат, что и «Распродажи»: A — игра, B — цена, C — картинка, D — платформы, E — жанры.
+ *
+ *  Жанры можно указать в колонке «Жанры» любого из листов: «ru price» (E),
+ *  «Подборки» (F), «Слайдер» (H), «Распродажи» (E), «Желанные» (E).
+ *  Жанры из этих колонок перекрывают жанры из game-covers/index.json
+ *  в прайсе, слайдере, подборках и скидках недели.
  *
  * Если листа нет или он пуст, сайт использует список из authorCollections.ts.
  * Таблица должна быть доступна по ссылке («Все, у кого есть ссылка — просмотр»),
@@ -115,7 +129,8 @@ export function parseAuthorRows(rows: Rows): AuthorCollectionDef[] {
   let currentTitle = "";
 
   rows.forEach((row, index) => {
-    const [title0, game, max, description, badge] = [0, 1, 2, 3, 4].map((i) => cell(row, i));
+    const [title0, game, max, description, badge, genres] = [0, 1, 2, 3, 4, 5].map((i) => cell(row, i));
+    if (game) registerGenres(game, genres);
 
     // строка-заголовок («Подборка | Игра | …»)
     if (index === 0 && /^подборк/i.test(title0) && /игр/i.test(game)) return;
@@ -169,7 +184,7 @@ export function getCachedAuthorDefs(): AuthorCollectionDef[] | null {
 export async function fetchAuthorDefs(init?: RequestInit): Promise<AuthorCollectionDef[] | null> {
   if (authorDefsLoaded) return authorDefsCache;
   if (!authorDefsPending) {
-    authorDefsPending = fetchTab(COLLECTIONS_TAB, "A:E", init)
+    authorDefsPending = fetchTab(COLLECTIONS_TAB, "A:F", init)
       .then((rows) => {
         if (!rows) return null; // листа нет или таблица недоступна — не кэшируем, попробуем позже
         const defs = parseAuthorRows(rows);
@@ -222,16 +237,20 @@ export async function fetchCardPrices(init?: RequestInit): Promise<Record<string
 export function parseSlideRows(rows: Rows): SlideDef[] {
   const defs: SlideDef[] = [];
   rows.forEach((row, index) => {
-    const [game, label, title, text, show, color] = [0, 1, 2, 3, 4, 5].map((i) => cell(row, i));
+    const [game, label, title, text, show, color, cover, genresRaw] = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => cell(row, i));
     if (!game) return;
     if (index === 0 && /^игр/i.test(game) && /метк/i.test(label)) return; // строка-заголовок
     if (/^(нет|no|0|скрыть|false)$/i.test(show)) return;
+    registerGenres(game, genresRaw);
+    const genres = parseGenreList(genresRaw);
     defs.push({
       game,
       label: label || undefined,
       title: title || undefined,
       text: text || undefined,
       color: color || undefined,
+      cover: /^https?:\/\//i.test(cover) ? cover : undefined,
+      genres: genres.length ? genres : undefined,
     });
   });
   return defs;
@@ -239,7 +258,7 @@ export function parseSlideRows(rows: Rows): SlideDef[] {
 
 /** Слайды из листа «Слайдер»; null, если листа нет (тогда запасной список из slider.ts) */
 export async function fetchSliderDefs(init?: RequestInit): Promise<SlideDef[] | null> {
-  const rows = await fetchTab(SLIDER_TAB, "A:F", init);
+  const rows = await fetchTab(SLIDER_TAB, "A:H", init);
   return rows ? parseSlideRows(rows) : null;
 }
 
@@ -265,9 +284,10 @@ export function parseSaleRows(rows: Rows): SaleItem[] {
   const out: SaleItem[] = [];
   const seen = new Set<string>();
   rows.forEach((row, index) => {
-    const [name, priceRaw, coverRaw, platformsRaw] = [0, 1, 2, 3].map((i) => cell(row, i));
+    const [name, priceRaw, coverRaw, platformsRaw, genresRaw] = [0, 1, 2, 3, 4].map((i) => cell(row, i));
     if (!name) return;
     if (index === 0 && /^(назван|игр)/i.test(name) && /цен/i.test(priceRaw)) return; // строка-заголовок
+    registerGenres(name, genresRaw);
     const priceValue = parsePrice(priceRaw);
     if (!priceValue) return; // строка без цены не показывается
     const title = displayTitle(name);
@@ -275,6 +295,7 @@ export function parseSaleRows(rows: Rows): SaleItem[] {
     if (seen.has(id)) return;
     seen.add(id);
     const sheetPlatforms = parsePlatforms(platformsRaw);
+    const genres = parseGenreList(genresRaw);
     out.push({
       id,
       title,
@@ -282,6 +303,7 @@ export function parseSaleRows(rows: Rows): SaleItem[] {
       priceValue,
       cover: /^https?:\/\//i.test(coverRaw) ? coverRaw : null,
       platforms: sheetPlatforms.length ? sheetPlatforms : detectPlatforms(name),
+      genres: genres.length ? genres : undefined,
     });
   });
   return out;
@@ -301,7 +323,7 @@ export function getCachedSales(): SaleItem[] | null {
 export async function fetchSales(init?: RequestInit): Promise<SaleItem[] | null> {
   if (salesCache) return salesCache;
   if (!salesPending) {
-    salesPending = fetchTab(SALES_TAB, "A:D", init)
+    salesPending = fetchTab(SALES_TAB, "A:E", init)
       .then((rows) => {
         const list = rows ? parseSaleRows(rows) : null;
         if (list) salesCache = list;
@@ -330,7 +352,7 @@ export function getCachedWanted(): SaleItem[] | null {
 export async function fetchWanted(init?: RequestInit): Promise<SaleItem[] | null> {
   if (wantedCache) return wantedCache;
   if (!wantedPending) {
-    wantedPending = fetchTab(WANTED_TAB, "A:D", init)
+    wantedPending = fetchTab(WANTED_TAB, "A:E", init)
       .then((rows) => {
         const list = rows ? parseWantedRows(rows) : null;
         if (list) wantedCache = list;

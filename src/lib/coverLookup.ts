@@ -68,6 +68,30 @@ export function normalizeTitle(title: string): string {
     .toLowerCase();
 }
 
+/** «Экшен, Приключения» → ["Экшен", "Приключения"] */
+export function parseGenreList(raw: string): string[] {
+  return raw
+    .split(/[,;·|/]+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
+
+// Общая карта жанров из колонок «Жанры» Google Таблицы: название игры → жанры.
+// Заполняется при разборе листов «ru price» (E), «Подборки» (F), «Слайдер» (H),
+// «Распродажи» (E), «Желанные» (E). Перекрывает жанры из индекса обложек.
+const sheetGenres = new Map<string, string[]>();
+
+export function registerGenres(title: string, raw: string): void {
+  if (!title || !raw) return;
+  const list = parseGenreList(raw);
+  if (list.length) sheetGenres.set(normalizeTitle(title), list);
+}
+
+/** Жанры игры из таблицы; null — не указаны или таблица ещё не загружена */
+export function getCachedGenre(title: string): string[] | null {
+  return sheetGenres.get(normalizeTitle(title)) ?? null;
+}
+
 /** Мгновенный ответ, если индекс уже загружен */
 export function getCachedMeta(title: string): GameMeta | null {
   return loaded?.[normalizeTitle(title)] ?? null;

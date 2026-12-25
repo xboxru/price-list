@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
-import { fetchGameMeta, getCachedMeta, type GameMeta } from "../lib/coverLookup";
+import { fetchGameMeta, getCachedGenre, getCachedMeta, type GameMeta } from "../lib/coverLookup";
 
 /**
  * Возвращает обложку и жанры игры по названию.
  * Обложка: явно заданная `cover` → кэш → индекс game-covers/index.json.
- * Жанры берутся оттуда же.
+ * Жанры: колонка «Жанры» Google Таблицы → индекс game-covers/index.json.
  */
 export function useGameCover(title: string, cover?: string) {
   const [meta, setMeta] = useState<GameMeta | null>(() => getCachedMeta(title));
@@ -31,6 +31,6 @@ export function useGameCover(title: string, cover?: string) {
   return {
     src,
     loading: !cover && pending,
-    genres: meta?.genres ?? [],
+    genres: getCachedGenre(title) ?? meta?.genres ?? [],
   };
 }

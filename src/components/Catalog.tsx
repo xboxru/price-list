@@ -341,6 +341,9 @@ export default function Catalog({ games, loading, cartIds, addToCart, removeFrom
                       >
                         <Highlighted name={g.title} query={searching ? (searchQuery ?? "").trim() : ""} />
                       </span>
+                      {g.genres && g.genres.length > 0 && (
+                        <span className="row-genres">{g.genres.join(" · ")}</span>
+                      )}
                     </span>
                     {g.platforms.length > 0 && (
                       <span className="store-platforms row-platforms">

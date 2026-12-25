@@ -2,17 +2,19 @@
 // Data layer: live Google Sheets pricing + weekly deals logic
 // ---------------------------------------------------------------------------
 
+import { registerGenres } from "./coverLookup.ts";
 export const SHEET_ID = "1MzBvxOzI6Yn3sRkAdJZeG-mdSeoQwPRYKv9thY9_U-0";
 export const API_KEY = "AIzaSyAz6NMjP-Sgq2P9FgGOc8T1prYM57b-An0";
 /**
  * Лист «ru price»: A — название игры, B — цена, C — необязательно: ссылка на обложку (2:3),
- * D — необязательно: платформы через запятую (например «Xbox One, PC»).
+ * D — необязательно: платформы через запятую (например «Xbox One, PC»),
+ * E — необязательно: жанры через запятую (например «Экшен, RPG»).
  * Знак 👍 в любой ячейке строки ставит у игры бейдж «СКИДКА».
  * Ссылка на обложку должна быть прямой (заканчиваться на .jpg/.png/.webp или быть адресом картинки),
  * тогда в прайс-листе слева от названия покажется миниатюра.
  * Платформы из колонки D имеют приоритет: если ячейка пустая — определяются из названия игры.
  */
-export const SHEET_URL = `https://sheets.googleapis.com/v4/spreadsheets/${SHEET_ID}/values/ru%20price!A:D?key=${API_KEY}`;
+export const SHEET_URL = `https://sheets.googleapis.com/v4/spreadsheets/${SHEET_ID}/values/ru%20price!A:E?key=${API_KEY}`;
 
 export const TG_CHANNEL = "https://t.me/spelonline";
 export const TG_PM = "https://t.me/realfurys";
@@ -45,6 +47,7 @@ export interface Game {
   isPreorder: boolean; // had a 📆 marker in the sheet
   isDiscount: boolean; // had a 👍 marker in the sheet — бейдж «СКИДКА»
   cover: string | null; // ссылка на обложку из колонки C (только http/https)
+  genres: string[];    // жанры из колонки E (пусто, если не указаны)
 }
 
 export interface DealDef {
@@ -141,6 +144,12 @@ export function parseSheet(values: string[][] | undefined): Game[] {
     const price = String(row[1]).trim();
     const coverRaw = String(row[2] ?? "").trim();
     const title = displayTitle(name);
+    const genresRaw = String(row[4] ?? "").trim();
+    registerGenres(title, genresRaw);
+    const genres = genresRaw
+      .split(/[,;·|/]+/)
+      .map((s) => s.trim())
+      .filter(Boolean);
     const sheetPlatforms = parsePlatforms(String(row[3] ?? ""));
     const platforms = sheetPlatforms.length ? sheetPlatforms : detectPlatforms(name);
     games.push({
@@ -156,6 +165,7 @@ export function parseSheet(values: string[][] | undefined): Game[] {
       isPreorder,
       isDiscount: discountMark,
       cover: /^https?:\/\//i.test(coverRaw) ? coverRaw : null,
+      genres,
     });
   }
   return games;

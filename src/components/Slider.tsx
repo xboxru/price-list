@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { ChevronLeft, ChevronRight, Plus, ShoppingCart } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
 import { fetchSliderDefs } from "../lib/adminSheet";
 import type { Game } from "../lib/games";
 import { SLIDES_FALLBACK, labelTone, resolveSlides, type Slide, type SlideDef } from "../lib/slider";
@@ -29,18 +29,26 @@ function SlideView({
   addToCart: SliderProps["addToCart"];
   openCart: () => void;
 }) {
-  const { src, loading, genres } = useGameCover(slide.coverTitle);
+  const { src, loading, genres: autoGenres } = useGameCover(slide.coverTitle, slide.cover);
+  const genres = slide.genres?.length ? slide.genres : autoGenres;
+  // широкая картинка из колонки G; если она не открылась — показываем обычную обложку
+  const [wideFailed, setWideFailed] = useState(false);
+  const wide = !wideFailed && slide.wideCover;
+  const image = wide || src;
+  const bgStyle = image ? ({ "--slide-cover": `url("${image}")` } as CSSProperties) : undefined;
   const card = slide.card;
   const tone = slide.label ? labelTone(slide.label, slide.color) : null;
 
   return (
     <>
-      <div className="slide-bg">
+      <div className="slide-bg" style={bgStyle}>
         <CoverView
           title={slide.coverTitle}
-          src={src}
-          pending={loading}
+          src={image}
+          className={wide ? "slide-img-wide" : undefined}
+          pending={loading && !wide}
           loading={eager ? "eager" : "lazy"}
+          onError={wide ? () => setWideFailed(true) : undefined}
         />
       </div>
       <div className="slide-shade" />
@@ -122,7 +130,7 @@ export default function Slider({ games, cartIds, addToCart, openCart }: SliderPr
 
   return (
     <section
-      className="slider"
+      className={`slider ${slide.wideCover ? "has-wide" : ""}`}
       aria-roledescription="carousel"
       aria-label="Топовые игры и новинки"
       onMouseEnter={() => setPaused(true)}
