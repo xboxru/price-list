@@ -1,9 +1,11 @@
 import { AnimatePresence, motion } from "framer-motion";
 import {
   ChevronDown,
+  Crown,
   Flame,
   Gamepad2,
   Ghost,
+  Heart,
   Plus,
   Search,
   ShoppingCart,
@@ -55,6 +57,8 @@ interface SearchResultsProps {
   games: Game[];
   deals: Deal[];
   sales: SaleItem[] | null;
+  wanted: SaleItem[] | null;
+  bestsellers: SaleItem[] | null;
   searchQuery: string;
   cartIds: Set<string>;
   addToCart: (id: string, name: string, price: string) => void;
@@ -219,12 +223,14 @@ function ResultGroup({
 
 /**
  * Общие результаты поиска: один запрос ищет одинаково во всех разделах —
- * «Скидки недели», «Подборки», «Распродажа» и «Все игры».
+ * «Скидки недели», «Подборки», «Распродажа», «Самые желанные», «Бестселлеры» и «Все игры».
  */
 export default function SearchResults({
   games,
   deals,
   sales,
+  wanted,
+  bestsellers,
   searchQuery,
   cartIds,
   addToCart,
@@ -334,7 +340,39 @@ export default function SearchResults({
       out.push({ id: "sales", title: "Распродажа", icon: Tag, items: saleItems });
     }
 
-    // 4. Все игры (прайс)
+    // 4. Самые желанные
+    const wantedItems: ResultItem[] = (wanted ?? [])
+      .filter((s) => has(s.title, s.platforms.join(" ")))
+      .map((s) => ({
+        key: `wanted-${s.id}`,
+        cartId: s.id,
+        title: s.title,
+        price: s.price,
+        cover: s.cover,
+        platforms: s.platforms,
+        badges: [{ text: "ЖЕЛАННОЕ", icon: <Heart size={10} /> }],
+      }));
+    if (wantedItems.length) {
+      out.push({ id: "wanted", title: "Самые желанные", icon: Heart, items: wantedItems });
+    }
+
+    // 5. Бестселлеры
+    const bestItems: ResultItem[] = (bestsellers ?? [])
+      .filter((s) => has(s.title, s.platforms.join(" ")))
+      .map((s) => ({
+        key: `best-${s.id}`,
+        cartId: s.id,
+        title: s.title,
+        price: s.price,
+        cover: s.cover,
+        platforms: s.platforms,
+        badges: [{ text: "ТОП", icon: <Crown size={10} /> }],
+      }));
+    if (bestItems.length) {
+      out.push({ id: "bestsellers", title: "Бестселлеры", icon: Crown, items: bestItems });
+    }
+
+    // 6. Все игры (прайс)
     const gameItems: ResultItem[] = games
       .filter((g) => g.search.includes(q))
       .map((g) => {
@@ -356,7 +394,7 @@ export default function SearchResults({
     if (gameItems.length) out.push({ id: "games", title: "Все игры", icon: Gamepad2, items: gameItems });
 
     return out;
-  }, [games, deals, sales, defs, searchQuery]);
+  }, [games, deals, sales, wanted, bestsellers, defs, searchQuery]);
 
   const total = groups.reduce((n, g) => n + g.items.length, 0);
   const query = searchQuery.trim();
@@ -433,7 +471,7 @@ export default function SearchResults({
         <>
           <p className="collections-intro">
             Запрос «{query}»: показаны все совпадения из разделов «Скидки недели», «Подборки»,
-            «Распродажа» и «Все игры».
+            «Распродажа», «Самые желанные», «Бестселлеры» и «Все игры».
           </p>
           {groups.map((group) => (
             <ResultGroup

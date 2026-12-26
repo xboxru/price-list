@@ -369,6 +369,8 @@ export default function App() {
             games={games}
             deals={deals}
             sales={sales}
+            wanted={wanted}
+            bestsellers={bestsellers}
             searchQuery={searchQuery}
             cartIds={cartIds}
             addToCart={addToCart}
