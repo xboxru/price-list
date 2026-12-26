@@ -5082,3 +5082,339 @@ a.menu-link { text-decoration: none; }
   -webkit-mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M12 17v5'/><path d='M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z'/></svg>") center / contain no-repeat;
   mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M12 17v5'/><path d='M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z'/></svg>") center / contain no-repeat;
 }
+
+/* ============================================================
+   БЕСТСЕЛЛЕРЫ (главная): пьедестал топ-3 + список
+   ============================================================ */
+.best-section { padding: 8px 0 40px; }
+
+/* пьедестал: №2 слева, №1 в центре и чуть выше, №3 справа */
+.best-podium {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  align-items: stretch;
+  margin-bottom: 18px;
+}
+.best-card {
+  --medal: #ffc83c;
+  --medal-soft: rgba(255, 200, 60, 0.16);
+  --medal-line: rgba(255, 200, 60, 0.42);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  border-radius: 22px;
+  border: 1px solid var(--medal-line);
+  background:
+    radial-gradient(120% 70% at 50% 0%, var(--medal-soft), transparent 62%),
+    linear-gradient(180deg, #171826, #0c0c14);
+  box-shadow:
+    0 24px 46px -30px rgba(0, 0, 0, 0.95),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  overflow: hidden;
+  cursor: pointer;
+  transition: transform 0.22s cubic-bezier(0.2, 0.7, 0.2, 1), box-shadow 0.25s, border-color 0.2s;
+}
+.best-card.rank-2 {
+  --medal: #c8d2e4;
+  --medal-soft: rgba(200, 210, 228, 0.13);
+  --medal-line: rgba(200, 210, 228, 0.32);
+  order: 1;
+}
+.best-card.rank-1 {
+  --medal: #ffc83c;
+  --medal-soft: rgba(255, 200, 60, 0.2);
+  --medal-line: rgba(255, 200, 60, 0.55);
+  order: 2;
+  z-index: 2;
+  transform: translateY(-10px);
+  box-shadow:
+    0 34px 64px -32px rgba(0, 0, 0, 0.98),
+    0 0 46px -18px rgba(255, 190, 60, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.09);
+}
+.best-card.rank-3 {
+  --medal: #d98b4a;
+  --medal-soft: rgba(217, 139, 74, 0.14);
+  --medal-line: rgba(217, 139, 74, 0.36);
+  order: 3;
+}
+.best-card:hover {
+  transform: translateY(-4px);
+  border-color: var(--medal);
+  box-shadow:
+    0 30px 56px -28px rgba(0, 0, 0, 0.98),
+    0 0 40px -16px var(--medal-soft),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+.best-card.rank-1:hover { transform: translateY(-16px); }
+.best-card.in-cart-row { border-color: rgba(0, 255, 157, 0.45); }
+
+.best-card-skel {
+  min-height: 420px;
+  cursor: default;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.015));
+  animation: bestPulse 1.4s ease-in-out infinite;
+}
+@keyframes bestPulse {
+  0%, 100% { opacity: 0.65; }
+  50% { opacity: 1; }
+}
+
+.best-card-cover {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  background: #0a0b12;
+  flex: none;
+}
+.best-card-cover img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 18%;
+  transition: transform 0.5s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.best-card:hover .best-card-cover img { transform: scale(1.05); }
+.best-card-cover::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgba(10, 10, 18, 0.82), rgba(10, 10, 18, 0) 36%);
+  pointer-events: none;
+}
+.best-card-empty {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  font-family: var(--font-display);
+  font-size: 56px;
+  font-weight: 800;
+  color: rgba(255, 255, 255, 0.16);
+}
+.best-rank {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: #17130c;
+  background: linear-gradient(135deg, #ffe9a8, var(--medal));
+  box-shadow:
+    0 8px 18px -6px rgba(0, 0, 0, 0.75),
+    inset 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+.best-rank svg { width: 12px; height: 12px; }
+
+.best-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  flex: 1;
+  padding: 12px 14px 14px;
+}
+.best-card-name {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.32;
+  color: #fff;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.best-card.rank-1 .best-card-name { font-size: 16.5px; }
+.best-card-genres {
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.best-card-platforms {
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.best-card-platforms .store-platform {
+  padding: 2px 7px;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+.best-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+}
+.best-card-price {
+  font-family: var(--font-mono);
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--accent);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 18px rgba(0, 255, 157, 0.25);
+}
+.best-card.rank-1 .best-card-price { font-size: 20px; }
+.best-card-foot .cart-row-btn,
+.best-card-foot .order-mini {
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  opacity: 1;
+  transform: none;
+  background: var(--accent-soft);
+  border-color: rgba(0, 255, 157, 0.4);
+  color: var(--accent);
+}
+
+/* строки списка ниже пьедестала */
+.best-row-idx {
+  color: #ffbe3c;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.best-section .section-head .countdown-pill {
+  border-color: rgba(255, 190, 60, 0.35);
+  color: #ffbe3c;
+}
+.best-head-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+}
+.best-head-right .sale-all-arrow:hover,
+.best-page-section .sale-all-arrow:hover {
+  background: rgba(255, 190, 60, 0.12);
+  border-color: rgba(255, 190, 60, 0.45);
+  color: #ffbe3c;
+}
+.best-head-right .sale-all-arrow {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+}
+
+@media (max-width: 960px) {
+  .best-podium { gap: 12px; }
+  .best-card-body { padding: 10px 12px 12px; }
+  .best-card-name { font-size: 13px; }
+  .best-card.rank-1 .best-card-name { font-size: 14.5px; }
+  .best-card-price { font-size: 16px; }
+  .best-card.rank-1 .best-card-price { font-size: 17px; }
+}
+
+@media (max-width: 720px) {
+  .best-section { padding: 4px 0 28px; }
+  /* на телефоне карточки — компактные строки: обложка слева, текст справа */
+  .best-podium {
+    grid-template-columns: 1fr;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .best-card { order: 0 !important; flex-direction: row; border-radius: 18px; }
+  .best-card.rank-1 { transform: none; }
+  .best-card.rank-1:hover { transform: none; }
+  .best-card:hover { transform: none; }
+  .best-card-cover {
+    width: 96px;
+    flex: 0 0 96px;
+    aspect-ratio: auto;
+  }
+  .best-card-cover img { object-position: center top; }
+  .best-card-cover::after { display: none; }
+  .best-rank {
+    top: 6px;
+    left: 6px;
+    padding: 2px 7px;
+    font-size: 10px;
+    gap: 3px;
+  }
+  .best-rank svg { width: 10px; height: 10px; }
+  .best-card-body { padding: 10px 12px; gap: 5px; justify-content: center; }
+  .best-card-name,
+  .best-card.rank-1 .best-card-name {
+    font-size: 14px;
+    -webkit-line-clamp: 2;
+  }
+  .best-card-foot {
+    margin-top: 4px;
+    padding-top: 8px;
+  }
+  .best-card-price,
+  .best-card.rank-1 .best-card-price { font-size: 16px; }
+  .best-card-foot .cart-row-btn,
+  .best-card-foot .order-mini { width: 32px; height: 32px; border-radius: 10px; }
+  .best-card-skel { min-height: 128px; }
+  /* сетка: заголовок слева, стрелка справа, счётчик — строкой ниже слева */
+  .best-section .section-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 8px;
+    row-gap: 8px;
+    margin-bottom: 14px;
+  }
+  .best-section .section-head > div:first-child {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .best-section .section-title {
+    font-size: 1rem;
+    line-height: 1.15;
+    white-space: nowrap;
+    letter-spacing: -0.02em;
+  }
+  .best-section .section-title .ticon {
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+    margin-right: 8px;
+  }
+  .best-section .section-title .ticon svg { width: 16px; height: 16px; }
+  .best-section .section-head .countdown-pill {
+    margin-left: 0;
+    padding: 6px 12px;
+    font-size: 11px;
+    gap: 6px;
+  }
+  .best-section .section-head .countdown-pill svg { width: 13px; height: 13px; }
+  /* стрелка остаётся напротив заголовка, счётчик уходит на строку ниже и влево */
+  .best-head-right { display: contents; }
+  .best-head-right .sale-all-arrow {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: end;
+    align-self: end;
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+  }
+  .best-head-right .sale-all-arrow svg { width: 16px; height: 16px; }
+  .best-section .section-head .best-count {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    justify-self: start;
+    width: fit-content;
+  }
+  .best-list .row-idx { font-size: 11px; }
+}

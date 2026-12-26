@@ -11,7 +11,7 @@ import { normalizeTitle } from "./coverLookup.ts";
  *  - id          — латиницей, без пробелов (используется внутри сайта)
  *  - title       — название вкладки
  *  - description — короткое описание под вкладками
- *  - badge       — необязательно: надпись на картинке (по умолчанию «Выбор автора»)
+ *  - badge       — необязательно: надпись на картинке (если пусто, бейджа нет)
  *  - games       — названия игр. Пишите как в прайсе, но без платформы и издания
  *                  (например "Elden Ring", а не "ELDEN RING XBOX ONE|XS").
  *                  Издание учитывается: "Battlefield 4 Premium Edition" найдёт именно
@@ -199,7 +199,7 @@ export function resolveAuthorCollections(
         missing.push(`${name} (цена ${game.price} выше порога ${maxPrice} ₽)`);
         continue;
       }
-      const card = toCard(game, def.badge ?? "Выбор автора", def.title);
+      const card = toCard(game, def.badge ?? "", def.title);
       if (seen.has(card.id)) continue;
       seen.add(card.id);
       cards.push(card);

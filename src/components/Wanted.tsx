@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { ChevronDown, Heart, Plus, ShoppingCart } from "lucide-react";
+import { ChevronDown, Crown, Flame, Heart, Plus, ShoppingCart } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import type { SaleItem } from "../lib/sales";
 import { useGameCover } from "../hooks/useGameCover";
@@ -19,11 +19,13 @@ function WantedRow({
   onZoom,
   nameOpen,
   onToggleName,
+  isBest,
 }: {
   item: SaleItem;
   index: number;
   inCart: boolean;
   highlight?: boolean;
+  isBest?: boolean;
   addToCart: (id: string, name: string, price: string) => void;
   removeFromCart: (id: string) => void;
   openCart: () => void;
@@ -61,10 +63,17 @@ function WantedRow({
       )}
       <span className="row-name">
         <span className="row-badges">
-          <span className="hot-badge" style={{ background: "linear-gradient(135deg,#ff8ac8,#ff5cb8)", color: "#fff" }}>
-            <Heart size={10} />
-            ХИТ
-          </span>
+          {isBest ? (
+            <span className="hot-badge" style={{ background: "linear-gradient(135deg,#ffe08a,#ffbe3c)", color: "#17130c" }}>
+              <Crown size={10} />
+              ТОП
+            </span>
+          ) : (
+            <span className="hot-badge" style={{ background: "linear-gradient(135deg,#ff8ac8,#ff5cb8)", color: "#fff" }}>
+              <Heart size={10} />
+              ХИТ
+            </span>
+          )}
         </span>
         <span
           className={`row-name-text ${nameOpen ? "expanded" : ""}`}
@@ -118,6 +127,7 @@ export default function Wanted({
   removeFromCart,
   openCart,
   searchQuery,
+  variant = "wanted",
 }: {
   items: SaleItem[] | null;
   cartIds: Set<string>;
@@ -125,7 +135,11 @@ export default function Wanted({
   removeFromCart: (id: string) => void;
   openCart: () => void;
   searchQuery?: string;
+  /** «bestsellers» — страница категории «Бестселлеры» в золотом стиле */
+  variant?: "wanted" | "bestsellers";
 }) {
+  const isBest = variant === "bestsellers";
+  const accentColor = isBest ? "#ffbe3c" : "#ff5cb8";
   const [visible, setVisible] = useState(CHUNK);
   const [zoomed, setZoomed] = useState<{ src: string; name: string } | null>(null);
   const [expandedNames, setExpandedNames] = useState<Set<string>>(new Set());
@@ -179,27 +193,36 @@ export default function Wanted({
   const shown = Math.min(visible, total);
 
   return (
-    <section className="subs-section wanted-section" id="wanted">
+    <section className={`subs-section wanted-section ${isBest ? "best-page-section" : ""}`} id={isBest ? "bestsellers" : "wanted"}>
       <div className="section-head">
         <div>
-          <div className="section-kicker">самые желанные</div>
+          <div className="section-kicker">{isBest ? "бестселлеры" : "самые желанные"}</div>
           <h2 className="section-title">
             <span
               className="ticon"
               style={{
-                background: "rgba(255, 92, 184, 0.15)",
-                borderColor: "rgba(255, 92, 184, .35)",
-                color: "#ff5cb8",
+                background: isBest ? "rgba(255, 190, 60, 0.14)" : "rgba(255, 92, 184, 0.15)",
+                borderColor: isBest ? "rgba(255, 190, 60, .35)" : "rgba(255, 92, 184, .35)",
+                color: accentColor,
               }}
             >
-              <Heart size={22} />
+              {isBest ? <Flame size={22} /> : <Heart size={22} />}
             </span>
-            Самые <em style={{ color: "#ff5cb8" }}>желанные</em> игры
+            {isBest ? (
+              <em style={{ color: accentColor }}>Бестселлеры</em>
+            ) : (
+              <>
+                Самые <em style={{ color: accentColor }}>желанные</em> игры
+              </>
+            )}
           </h2>
         </div>
         {total > 0 && (
-          <div className="countdown-pill" style={{ borderStyle: "dashed" }}>
-            <Heart size={15} />
+          <div
+            className="countdown-pill"
+            style={{ borderStyle: "dashed", ...(isBest ? { borderColor: "rgba(255, 190, 60, 0.35)", color: "#ffbe3c" } : {}) }}
+          >
+            {isBest ? <Crown size={15} /> : <Heart size={15} />}
             <span className="t">{total.toLocaleString("ru-RU")} позиций</span>
           </div>
         )}
@@ -236,6 +259,7 @@ export default function Wanted({
                   onZoom={(src, name) => setZoomed({ src, name })}
                   nameOpen={expandedNames.has(item.id)}
                   onToggleName={toggleName}
+                  isBest={isBest}
                 />
               ))}
             </motion.div>

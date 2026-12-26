@@ -14,12 +14,17 @@ export { getCachedGenre };
  * (названия листов — строго такие):
  *
  *  Лист «Подборки»  (авторские подборки — вкладки на сайте)
- *    A: Подборка      — название вкладки (можно оставлять пустым у следующих игр той же подборки)
- *    B: Игра          — название игры (как в прайсе, без платформы; издание учитывается)
- *    C: Макс. цена    — необязательно: показывать, только пока цена не выше (₽)
- *    D: Описание      — необязательно: текст под вкладками (достаточно в первой строке подборки)
- *    E: Надпись       — необязательно: надпись на картинке (по умолчанию «Выбор автора»)
- *    F: Жанры         — необязательно: через запятую, например «Экшен, RPG»
+ *    Новый формат: каждый столбец — отдельная подборка.
+ *    1-я строка      — название подборки в каждой колонке (порядок вкладок — слева направо).
+ *    Строки ниже     — игры этой подборки сверху вниз.
+ *                      В ячейке можно написать:
+ *                        «Игра | 3000»   — с порогом максимальной цены (₽)
+ *                        «Описание: …»    — текст под вкладками
+ *                        «Надпись: …»     — надпись на картинке (если нет, бейджа нет)
+ *                      Пустые ячейки и колонки без названия пропускаются.
+ *    Старый формат (строки: A — подборка, B — игра, C — макс. цена, D — описание,
+ *    E — надпись, F — жанры) тоже поддерживается: если в A1 «Подборка», а в B1 «Игра»,
+ *    сайт читает лист по-старому.
  *
  *  Лист «Обложки»  (если у игры нет картинки или она не та)
  *    A: Игра          — название игры
@@ -74,8 +79,14 @@ export { getCachedGenre };
  *  Лист «Желанные»  (раздел «Самые желанные игры» на главной)
  *    Тот же формат, что и «Распродажи»: A — игра, B — цена, C — картинка, D — платформы, E — жанры.
  *
+ *  Лист «Бестселлеры»  (категория «Бестселлеры» на главной)
+ *    Тот же формат, что и «Распродажи»: A — игра, B — цена, C — картинка, D — платформы, E — жанры.
+ *    Порядок строк — это и есть рейтинг: первые три игры попадают на пьедестал,
+ *    остальные идут списком ниже. Строки без цены не показываются.
+ *
  *  Жанры можно указать в колонке «Жанры» любого из листов: «ru price» (E),
- *  «Подборки» (F), «Слайдер» (H), «Распродажи» (E), «Желанные» (E).
+ *  «Слайдер» (H), «Распродажи» (E), «Желанные» (E), «Бестселлеры» (E)
+ *  и старый формат «Подборок» (F).
  *  Жанры из этих колонок перекрывают жанры из game-covers/index.json
  *  в прайсе, слайдере, подборках и скидках недели.
  *
@@ -94,6 +105,7 @@ export const SLIDER_TAB = "Слайдер";
 export const REVIEWS_TAB = "Отзывы";
 export const SALES_TAB = "Распродажи";
 export const WANTED_TAB = "Желанные";
+export const BESTSELLERS_TAB = "Бестселлеры";
 
 type Rows = string[][];
 
@@ -124,6 +136,70 @@ function parsePrice(s: string): number | undefined {
 }
 
 export function parseAuthorRows(rows: Rows): AuthorCollectionDef[] {
+  if (!rows.length) return [];
+  const headA = cell(rows[0] ?? [], 0);
+  const headB = cell(rows[0] ?? [], 1);
+  // старый формат: строка-заголовок «Подборка | Игра | …»
+  if (/^подборк/i.test(headA) && /игр/i.test(headB)) return parseAuthorRowsLegacy(rows);
+  // новый формат: в первой строке названия подборок, каждая колонка — отдельная подборка
+  return parseAuthorColumns(rows);
+}
+
+/** Новый формат листа «Подборки»: каждый столбец — отдельная подборка */
+function parseAuthorColumns(rows: Rows): AuthorCollectionDef[] {
+  const defs: AuthorCollectionDef[] = [];
+  const header = rows[0] ?? [];
+
+  for (let c = 0; c < header.length; c++) {
+    const title = cell(header, c);
+    if (!title) continue;
+
+    const def: AuthorCollectionDef = {
+      id: `sheet-${defs.length + 1}`,
+      title,
+      description: "",
+      games: [],
+    };
+
+    for (let r = 1; r < rows.length; r++) {
+      const raw = cell(rows[r] ?? [], c);
+      if (!raw) continue;
+
+      const desc = raw.match(/^описание\s*[:—–-]\s*(.+)$/i);
+      if (desc) {
+        if (!def.description) def.description = desc[1].trim();
+        continue;
+      }
+      const badge = raw.match(/^надпись\s*[:—–-]\s*(.+)$/i);
+      if (badge) {
+        if (!def.badge) def.badge = badge[1].trim();
+        continue;
+      }
+
+      // «Игра | 3000» — игра с порогом максимальной цены
+      let game = raw;
+      let maxPrice: number | undefined;
+      const sep = raw.indexOf("|");
+      if (sep > 0) {
+        const price = parsePrice(raw.slice(sep + 1));
+        if (price) {
+          game = raw.slice(0, sep).trim();
+          maxPrice = price;
+        }
+      }
+      if (!game) continue;
+      const entry: PickEntry = maxPrice ? { game, maxPrice } : game;
+      def.games.push(entry);
+    }
+
+    defs.push(def);
+  }
+
+  return defs.filter((d) => d.games.length > 0);
+}
+
+/** Старый формат листа «Подборки»: строки с названием подборки в колонке A */
+function parseAuthorRowsLegacy(rows: Rows): AuthorCollectionDef[] {
   const defs: AuthorCollectionDef[] = [];
   const byTitle = new Map<string, AuthorCollectionDef>();
   let currentTitle = "";
@@ -184,7 +260,7 @@ export function getCachedAuthorDefs(): AuthorCollectionDef[] | null {
 export async function fetchAuthorDefs(init?: RequestInit): Promise<AuthorCollectionDef[] | null> {
   if (authorDefsLoaded) return authorDefsCache;
   if (!authorDefsPending) {
-    authorDefsPending = fetchTab(COLLECTIONS_TAB, "A:F", init)
+    authorDefsPending = fetchTab(COLLECTIONS_TAB, "A:Z", init)
       .then((rows) => {
         if (!rows) return null; // листа нет или таблица недоступна — не кэшируем, попробуем позже
         const defs = parseAuthorRows(rows);
@@ -363,4 +439,33 @@ export async function fetchWanted(init?: RequestInit): Promise<SaleItem[] | null
       });
   }
   return wantedPending;
+}
+
+// ---------------------------------------------------------------------------
+// Лист «Бестселлеры» — топ продаж на главной (тот же формат, что и «Распродажи»)
+// ---------------------------------------------------------------------------
+
+export const parseBestsellerRows = parseSaleRows;
+
+let bestsellersCache: SaleItem[] | null = null;
+let bestsellersPending: Promise<SaleItem[] | null> | null = null;
+
+export function getCachedBestsellers(): SaleItem[] | null {
+  return bestsellersCache;
+}
+
+export async function fetchBestsellers(init?: RequestInit): Promise<SaleItem[] | null> {
+  if (bestsellersCache) return bestsellersCache;
+  if (!bestsellersPending) {
+    bestsellersPending = fetchTab(BESTSELLERS_TAB, "A:E", init)
+      .then((rows) => {
+        const list = rows ? parseBestsellerRows(rows) : null;
+        if (list) bestsellersCache = list;
+        return list;
+      })
+      .finally(() => {
+        bestsellersPending = null;
+      });
+  }
+  return bestsellersPending;
 }

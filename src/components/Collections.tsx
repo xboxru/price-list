@@ -6,7 +6,8 @@ import {
   resolveAuthorCollections,
   type AuthorCollectionDef,
 } from "../lib/authorCollections";
-import { fetchAuthorDefs } from "../lib/adminSheet";
+import { fetchAuthorDefs, fetchSales, getCachedSales } from "../lib/adminSheet";
+import type { SaleItem } from "../lib/sales";
 import { useGameCover } from "../hooks/useGameCover";
 import { normalize, platformShortLabel, type Game } from "../lib/games";
 import { CoverView } from "./CoverImage";
@@ -31,7 +32,7 @@ function CollectionItem({ item, index, inCart, addToCart, openCart }: CardProps)
     >
       <div className="store-thumb-wrap">
         <CoverView className="store-thumb" title={item.title} src={src} pending={loading} />
-        <span className="store-discount">{item.badge}</span>
+        {item.badge && <span className="store-discount">{item.badge}</span>}
       </div>
 
       <div className="store-body">
@@ -82,31 +83,73 @@ interface CollectionsProps {
 }
 
 const DAILY = "daily";
+/** Сколько карточек показывать сразу */
+const CHUNK = 30;
+/** Подборка «Отличная цена» показывает игры из распродажи не дороже этой суммы (₽) */
+const GREAT_PRICE_LIMIT = 1500;
+const GREAT_PRICE_TITLE = /^отличная\s+цена$/i;
+
+function saleCards(items: SaleItem[], badge: string, collection: string): CollectionCard[] {
+  return items
+    .filter((item) => item.priceValue <= GREAT_PRICE_LIMIT)
+    .map((item) => ({
+      id: item.id,
+      title: item.title,
+      price: item.price,
+      platforms: item.platforms,
+      badge,
+      collection,
+      cover: item.cover ?? undefined,
+    }));
+}
 
 export default function Collections({ games, cartIds, addToCart, openCart, searchQuery }: CollectionsProps) {
   const daily = useMemo(() => resolveCollection(games), [games]);
   // Подборки из листа «Подборки» в Google Таблице; если листа нет — список из кода
   const [defs, setDefs] = useState<AuthorCollectionDef[] | null>(null);
+  const [sales, setSales] = useState<SaleItem[] | null>(() => getCachedSales());
   useEffect(() => {
     let cancelled = false;
     fetchAuthorDefs().then((d) => {
       if (!cancelled) setDefs(d ?? AUTHOR_COLLECTIONS);
+    });
+    fetchSales().then((list) => {
+      if (!cancelled && list) setSales(list);
     });
     return () => {
       cancelled = true;
     };
   }, []);
 
-  const authors = useMemo(
-    () => (defs ? resolveAuthorCollections(games, defs).filter((c) => c.cards.length > 0) : []),
-    [games, defs]
-  );
+  const authors = useMemo(() => {
+    if (!defs) return [];
+    const resolved = resolveAuthorCollections(games, defs);
+    const saleList = sales ?? getCachedSales() ?? [];
+    return resolved
+      .map((c, i) => {
+        const def = defs[i];
+        // «Отличная цена» — игры из листа «Распродажи» до 3000 ₽
+        if (def && GREAT_PRICE_TITLE.test(def.title.trim()) && saleList.length) {
+          const cards = saleCards(saleList, def.badge ?? "", def.title);
+          if (cards.length) return { ...c, cards };
+        }
+        return c;
+      })
+      .filter((c) => c.cards.length > 0);
+  }, [games, defs, sales]);
   const [active, setActive] = useState<string>(DAILY);
 
   const current = authors.find((c) => c.id === active);
   const cards = current ? current.cards : daily;
   const q = normalize(searchQuery ?? "");
-  const visibleCards = q ? cards.filter((c) => normalize(c.title).includes(q)) : cards;
+  const matchingCards = q ? cards.filter((c) => normalize(c.title).includes(q)) : cards;
+
+  const [visible, setVisible] = useState(CHUNK);
+  useEffect(() => {
+    setVisible(CHUNK);
+  }, [active, q, cards.length]);
+  const shown = Math.min(visible, matchingCards.length);
+  const visibleCards = matchingCards.slice(0, shown);
 
   return (
     <section className="collections-section" id="collections">
@@ -154,12 +197,13 @@ export default function Collections({ games, cartIds, addToCart, openCart, searc
         </div>
       )}
 
-      <p className="collections-intro">
-        {current
-          ? current.description
-          : "Подборка дня: 12 игр по самым низким ценам из нашего прайса. Набор обновляется каждый день."}{" "}
-        Добавляйте игры в корзину и отправляйте список одним сообщением.
-      </p>
+      {(current ? current.description : true) && (
+        <p className="collections-intro">
+          {current
+            ? current.description
+            : "Подборка дня: игры по самым низким ценам из нашего прайса. Набор обновляется каждый день."}
+        </p>
+      )}
 
       <div className="store-cards-grid">
         {cards.length === 0 && (
@@ -176,6 +220,20 @@ export default function Collections({ games, cartIds, addToCart, openCart, searc
           />
         ))}
       </div>
+
+      {shown < matchingCards.length && (
+        <div className="list-more">
+          <div className="sentinel-note">
+            Показано {shown.toLocaleString("ru-RU")} из {matchingCards.length.toLocaleString("ru-RU")}
+          </div>
+          <button
+            className="more-btn"
+            onClick={() => setVisible((v) => Math.min(v + CHUNK, matchingCards.length))}
+          >
+            Показать ещё {Math.min(CHUNK, matchingCards.length - shown)}
+          </button>
+        </div>
+      )}
     </section>
   );
 }

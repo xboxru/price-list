@@ -4,8 +4,8 @@ import { useState, useEffect } from "react";
 import { TG_PM } from "../lib/games";
 
 interface NavbarProps {
-  currentPage: "games" | "subs" | "cards" | "collections" | "reviews" | "sales" | "wanted";
-  setPage: (page: "games" | "subs" | "cards" | "collections" | "reviews" | "sales" | "wanted") => void;
+  currentPage: "games" | "subs" | "cards" | "collections" | "reviews" | "sales" | "wanted" | "bestsellers";
+  setPage: (page: "games" | "subs" | "cards" | "collections" | "reviews" | "sales" | "wanted" | "bestsellers") => void;
   onSearch: (query: string) => void;
 }
 
@@ -88,7 +88,7 @@ export default function Navbar({ currentPage, setPage, onSearch }: NavbarProps) 
     setSearchOpen(false);
   };
 
-  const handlePageSelect = (page: "games" | "subs" | "cards" | "collections" | "reviews" | "sales" | "wanted") => {
+  const handlePageSelect = (page: "games" | "subs" | "cards" | "collections" | "reviews" | "sales" | "wanted" | "bestsellers") => {
     setPage(page);
     setIsOpen(false);
     setSearchOpen(false);

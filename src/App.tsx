@@ -14,6 +14,7 @@ import Reviews from "./components/Reviews";
 import Sales from "./components/Sales";
 import Wanted from "./components/Wanted";
 import SalesCarousel from "./components/SalesCarousel";
+import Bestsellers from "./components/Bestsellers";
 import MostWanted from "./components/MostWanted";
 import Marquee from "./components/Marquee";
 import Navbar from "./components/Navbar";
@@ -25,11 +26,11 @@ import Subscriptions from "./components/Subscriptions";
 import { ScrollTop, Toast } from "./components/Overlays";
 import { useCopyToast } from "./hooks/useCopyToast";
 import { Deal, Game, fallbackGames, fetchGames, gameIdFromHash, normalize, parsePrice, resolveDeals } from "./lib/games";
-import { fetchAuthorDefs, fetchSales, fetchWanted, getCachedSales, getCachedWanted } from "./lib/adminSheet";
+import { fetchAuthorDefs, fetchBestsellers, fetchSales, fetchWanted, getCachedBestsellers, getCachedSales, getCachedWanted } from "./lib/adminSheet";
 import { saleIdFromHash, saleLink, type SaleItem } from "./lib/sales";
 
-type PageId = "games" | "subs" | "cards" | "collections" | "reviews" | "sales" | "wanted";
-const PAGES: PageId[] = ["games", "subs", "cards", "collections", "reviews", "sales", "wanted"];
+type PageId = "games" | "subs" | "cards" | "collections" | "reviews" | "sales" | "wanted" | "bestsellers";
+const PAGES: PageId[] = ["games", "subs", "cards", "collections", "reviews", "sales", "wanted", "bestsellers"];
 
 /**
  * Путь из адреса: «#/collections» → collections, «#/games?game=123» → games.
@@ -178,6 +179,17 @@ export default function App() {
     };
   }, []);
 
+  const [bestsellers, setBestsellers] = useState<SaleItem[] | null>(() => getCachedBestsellers());
+  useEffect(() => {
+    let cancelled = false;
+    fetchBestsellers().then((list) => {
+      if (!cancelled) setBestsellers(list ?? []);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const deals: Deal[] = useMemo(() => resolveDeals(games), [games]);
 
   // ── Корзина ──
@@ -245,6 +257,22 @@ export default function App() {
     if (window.location.hash !== hash) window.history.pushState(null, "", hash);
     window.setTimeout(
       () => document.getElementById("wanted")?.scrollIntoView({ behavior: "smooth", block: "start" }),
+      80
+    );
+  }, []);
+
+  // Переход в категорию «Бестселлеры» из блока на главной
+  const openBestsellers = useCallback(() => {
+    setPageState("bestsellers");
+    setNotFound(false);
+    setSharedGame(false);
+    setSalesFocus(null);
+    setSearchQuery("");
+    setKeepSearchFocus(false);
+    const hash = "#/bestsellers";
+    if (window.location.hash !== hash) window.history.pushState(null, "", hash);
+    window.setTimeout(
+      () => document.getElementById("bestsellers")?.scrollIntoView({ behavior: "smooth", block: "start" }),
       80
     );
   }, []);
@@ -370,6 +398,15 @@ export default function App() {
               <Deals deals={deals} cartIds={cartIds} addToCart={addToCart} removeFromCart={removeFromCart} openCart={openCart} searchQuery={searchQuery} />
             )}
 
+            <Bestsellers
+              items={bestsellers}
+              cartIds={cartIds}
+              addToCart={addToCart}
+              removeFromCart={removeFromCart}
+              openCart={openCart}
+              onOpenAll={openBestsellers}
+            />
+
             <SalesCarousel
               items={sales}
               cartIds={cartIds}
@@ -401,6 +438,8 @@ export default function App() {
           <Sales items={sales} focusId={salesFocus} cartIds={cartIds} addToCart={addToCart} removeFromCart={removeFromCart} openCart={openCart} searchQuery={searchQuery} />
         ) : page === "wanted" ? (
           <Wanted items={wanted} cartIds={cartIds} addToCart={addToCart} removeFromCart={removeFromCart} openCart={openCart} searchQuery={searchQuery} />
+        ) : page === "bestsellers" ? (
+          <Wanted variant="bestsellers" items={bestsellers} cartIds={cartIds} addToCart={addToCart} removeFromCart={removeFromCart} openCart={openCart} searchQuery={searchQuery} />
         ) : page === "cards" ? (
           <GiftCards cartIds={cartIds} addToCart={addToCart} openCart={openCart} />
         ) : (
